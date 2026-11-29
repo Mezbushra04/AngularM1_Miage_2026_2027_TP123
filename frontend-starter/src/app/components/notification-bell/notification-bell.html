@@ -1,0 +1,65 @@
+@if (auth.token()) {
+  <div class="bell">
+    <button
+      type="button"
+      class="bell-btn"
+      (click)="toggle()"
+      [attr.aria-expanded]="open()"
+      aria-label="Notifications"
+      title="Notifications"
+    >
+      🔔
+      @if (notifications.total() > 0) {
+        <span class="count">{{ notifications.total() }}</span>
+      }
+    </button>
+
+    @if (open()) {
+      <div class="panel" role="dialog" aria-label="Liste des notifications">
+        <h3>Notifications</h3>
+
+        @for (inv of notifications.data().invitations; track inv.friendshipId) {
+          <a class="item new" routerLink="/friends" (click)="close()">
+            <span class="icon">📩</span>
+            <span class="text"><b>{{ inv.name }}</b> vous a invité en ami</span>
+            <small>{{ inv.at | date: 'dd/MM HH:mm' }}</small>
+          </a>
+        }
+
+        @if (notifications.pendingAppointments() > 0) {
+          <a class="item new" routerLink="/profile" [queryParams]="{ rdv: 1 }" (click)="close()">
+            <span class="icon">📅</span>
+            <span class="text">
+              <b>{{ notifications.pendingAppointments() }}</b> demande(s) de cours en attente
+            </span>
+          </a>
+        }
+
+        @for (event of notifications.data().events; track event.trackId) {
+          <a
+            class="item"
+            [class.new]="isNew(event.at)"
+            [routerLink]="event.kind === 'recording' ? '/recordings' : event.type === 'shared' ? '/friends' : '/discover'"
+            (click)="close()"
+          >
+            <span class="icon">{{ event.kind === 'recording' ? '🎙️' : event.type === 'shared' ? '🔒' : '🌍' }}</span>
+            <span class="text">
+              @if (event.kind === 'recording') {
+                <b>{{ event.ownerName }}</b> a partagé l'enregistrement « {{ event.title }} » avec vous
+              } @else if (event.type === 'shared') {
+                <b>{{ event.ownerName }}</b> a partagé « {{ event.title }} » avec vous
+              } @else {
+                <b>{{ event.ownerName }}</b> a ajouté « {{ event.title }} » en public
+              }
+            </span>
+            <small>{{ event.at | date: 'dd/MM HH:mm' }}</small>
+          </a>
+        }
+
+        @if (notifications.data().invitations.length === 0 && notifications.data().events.length === 0 && notifications.pendingAppointments() === 0) {
+          <p class="empty">Rien de neuf pour l'instant 🎵</p>
+        }
+      </div>
+    }
+  </div>
+}

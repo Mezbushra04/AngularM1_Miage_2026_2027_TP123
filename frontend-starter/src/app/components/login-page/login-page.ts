@@ -9,6 +9,7 @@ import { AuthService } from '../../shared/services/auth.service';
   styleUrl: './login-page.css',
 })
 export class LoginPageComponent {
+  readonly bars = Array.from({ length: 24 }, (_, i) => i);
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
 
@@ -25,11 +26,6 @@ export class LoginPageComponent {
   });
 
   submit(): void {
-    if (this.form.invalid) {
-      this.form.markAllAsTouched();
-      return;
-    }
-
     const values = this.form.getRawValue();
     this.auth.login(values.email, values.password).subscribe({
       next: () => {

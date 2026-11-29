@@ -1,0 +1,39 @@
+<div class="piano" role="group" aria-label="Piano : jouez avec votre clavier ou la souris">
+  <p class="piano-title">🎹 Piano : jouez par-dessus la musique !</p>
+
+  <div class="keys">
+    @for (key of whiteKeys; track key.midi) {
+      <div
+        class="key white"
+        [class.active]="isActive(key)"
+        role="button"
+        tabindex="-1"
+        [attr.aria-label]="key.name"
+        (pointerdown)="press(key)"
+        (pointerup)="release(key)"
+        (pointerleave)="release(key)"
+        (pointercancel)="release(key)"
+      >
+        <span class="label">{{ labels()[key.code] }}</span>
+      </div>
+    }
+
+    @for (key of blackKeys; track key.midi) {
+      <div
+        class="key black"
+        [class.active]="isActive(key)"
+        [style.left.%]="((key.afterWhite ?? 0) + 1) * whiteWidth"
+        [style.width.%]="whiteWidth * 0.62"
+        role="button"
+        tabindex="-1"
+        [attr.aria-label]="key.name"
+        (pointerdown)="press(key)"
+        (pointerup)="release(key)"
+        (pointerleave)="release(key)"
+        (pointercancel)="release(key)"
+      >
+        <span class="label">{{ labels()[key.code] }}</span>
+      </div>
+    }
+  </div>
+</div>

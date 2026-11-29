@@ -1,9 +1,19 @@
 <section>
-  <div class="hero">
-  <p class="eyebrow">🎸 Votre espace son</p>
-  <h1>Ma setlist</h1>
-  <p>Chaque riff mérite son backing track. Importez, retrouvez, rejouez.</p>
-</div>
+  <div class="hero hero-live">
+    <div class="hero-copy">
+      <p class="eyebrow">🎸 Votre espace son</p>
+      <h1>Ma setlist</h1>
+      <p>Chaque riff mérite son backing track. Importez, retrouvez, rejouez.</p>
+      <div class="hero-stats">
+        <span class="stat"><b>{{ tracks().length }}</b> morceau(x)</span>
+        <span class="stat"><b>{{ publicCount() }}</b> public(s)</span>
+        <span class="stat"><b>{{ tracks().length - publicCount() }}</b> privé(s)</span>
+      </div>
+    </div>
+    <div class="eq eq-hero" aria-hidden="true">
+      @for (b of bars; track b) { <i [style.--i]="b"></i> }
+    </div>
+  </div>
 
   <div class="grid">
     <article class="card">
@@ -18,6 +28,18 @@
           [disabled]="uploading()"
         />
       </label>
+
+      <div class="meta-form">
+        <label>Style<input [formControl]="style" [disabled]="uploading()" placeholder="Blues, Rock…" /></label>
+        <label>BPM<input type="number" min="20" max="300" [formControl]="bpm" [disabled]="uploading()" /></label>
+        <label>Tonalité<input [formControl]="key" [disabled]="uploading()" placeholder="Am, C, F#…" /></label>
+        <label>Visibilité
+          <select [formControl]="visibility" [disabled]="uploading()">
+            <option value="private">🔒 Privé</option>
+            <option value="public">🌍 Public</option>
+          </select>
+        </label>
+      </div>
 
       @if (uploadError()) {
         <p class="error" role="alert">{{ uploadError() }}</p>
@@ -65,11 +87,21 @@
 
             <div class="track-list">
         @for (track of filteredTracks(); track track.id) {
-          <article class="track-card">
+          <article class="track-card" [style.--c]="look(track).to">
+            <div class="cover" aria-hidden="true" [style.background]="cover(track)">{{ look(track).emoji }}</div>
             <div class="track-info">
               <b>{{ track.title }}</b>
               <div class="meta-row">
   <span class="badge">{{ formatBadge(track.mimeType) }}</span>
+  <span class="badge vis" [class.is-public]="track.visibility === 'public'">
+    {{ track.visibility === 'public' ? '🌍 Public' : '🔒 Privé' }}
+  </span>
+  @if (track.visibility !== 'public' && track.sharedWith?.length) {
+    <span class="badge shared">👥 Partagé ({{ track.sharedWith.length }})</span>
+  }
+  @if (track.style) { <span class="badge">{{ track.style }}</span> }
+  @if (track.bpm) { <span class="badge">{{ track.bpm }} BPM</span> }
+  @if (track.key) { <span class="badge">{{ track.key }}</span> }
   <small>
     {{ track.originalName }} · {{ (track.size / 1024 / 1024).toFixed(2) }} Mo ·
     {{ track.createdAt.slice(0, 10) }}
@@ -77,6 +109,25 @@
 </div>
             </div>
             <div class="track-actions">
+              <button
+                type="button"
+                class="icon-btn share-btn"
+                (click)="openShare(track)"
+                [attr.aria-label]="'Partager ' + track.title + ' avec des amis'"
+                title="Partager avec des amis"
+              >
+                👥
+              </button>
+              <button
+                type="button"
+                class="icon-btn visibility-btn"
+                (click)="toggleVisibility(track)"
+                [disabled]="isToggling(track.id)"
+                [attr.aria-label]="track.visibility === 'public' ? 'Rendre privé ' + track.title : 'Rendre public ' + track.title"
+                [title]="track.visibility === 'public' ? 'Rendre privé' : 'Rendre public'"
+              >
+                {{ track.visibility === 'public' ? '🔒' : '🌍' }}
+              </button>
               <button
   type="button"
   class="icon-btn play"
@@ -123,6 +174,38 @@
   </p>
 }
 
+      @if (sharingTrack(); as sharing) {
+        <div class="share-panel" role="dialog" aria-label="Partager la piste">
+          <h3>👥 Partager « {{ sharing.title }} »</h3>
+          @if (sharing.visibility === 'public') {
+            <p class="search-hint">Cette piste est publique : tout le monde peut déjà l'écouter.</p>
+          }
+          @if (shareLoading()) {
+            <p>Chargement de vos amis…</p>
+          }
+          @for (friend of shareFriends(); track friend.id) {
+            <label class="share-friend">
+              <input
+                type="checkbox"
+                [checked]="shareSelection().has(friend.id)"
+                (change)="toggleShareFriend(friend.id)"
+              />
+              {{ friend.name }}
+            </label>
+          } @empty {
+            @if (!shareLoading()) {
+              <p class="search-hint">Vous n'avez pas encore d'amis : ajoutez-en depuis la page Amis.</p>
+            }
+          }
+          <div class="share-actions">
+            <button type="button" (click)="saveShares()" [disabled]="shareSaving()">
+              {{ shareSaving() ? 'Enregistrement…' : 'Enregistrer' }}
+            </button>
+            <button type="button" (click)="closeShare()">Fermer</button>
+          </div>
+        </div>
+      }
+
       @if (audioError()) {
         <p class="error" role="alert">{{ audioError() }}</p>
       }
@@ -131,7 +214,7 @@
           @if (nowPlaying(); as current) {
             <p>Lecture en cours : <b>{{ current.title }}</b></p>
           }
-          <audio [src]="audioUrl()" controls autoplay></audio>
+          <audio [appVisualize]="(nowPlaying()?.title ?? '') + (nowPlaying()?.ownerName ? ' · par ' + nowPlaying()?.ownerName : '')" [src]="audioUrl()" controls autoplay></audio>
         </div>
       }
     </article>

@@ -1,0 +1,13 @@
+.search { width: 100%; margin-bottom: 0.8rem; }
+.count { color: var(--muted); font-weight: 600; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 0.8rem; margin: 0; padding: 0; list-style: none; }
+.musician { display: flex; flex-direction: column; align-items: center; gap: 0.45rem; padding: 1.1rem 0.8rem; text-align: center; background: var(--panel-hi); border: 1px solid var(--line); border-radius: var(--r-m); }
+.name a { color: var(--ivory); text-decoration: none; font-weight: 800; }
+.name a:hover { color: var(--amber); }
+.bio { min-height: 2.6em; margin: 0; color: var(--muted); font-size: 0.85rem; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.actions { display: flex; flex-direction: column; gap: 0.4rem; width: 100%; }
+.btn, .actions button { display: block; padding: 0.5rem; border-radius: var(--r-s); text-decoration: none; text-align: center; font-size: 0.85rem; font-weight: 700; color: var(--on-amber); background: linear-gradient(180deg, #ffc25a, var(--amber)); border: 0; border-bottom: 3px solid var(--amber-deep); cursor: pointer; }
+.btn.ghost { color: var(--ivory); background: transparent; border: 1px solid var(--line-strong); }
+.btn.ghost:hover { color: var(--amber); border-color: var(--amber); }
+.state { padding: 0.5rem; color: var(--teal); font-size: 0.85rem; font-weight: 600; }
+.error { color: var(--red); }

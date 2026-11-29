@@ -1,0 +1,39 @@
+:host { display: block; margin-top: 0.9rem; }
+
+.drums-title { margin: 0 0 0.4rem; font-size: 0.85rem; letter-spacing: 0.04em; color: var(--amber); }
+
+.kit { display: block; width: 100%; height: auto; max-height: 300px; user-select: none; touch-action: none; }
+
+.stands line { stroke: #64748b; stroke-width: 4; stroke-linecap: round; }
+
+.pad { cursor: pointer; transform-box: fill-box; transform-origin: center; transition: transform 0.07s, filter 0.07s; }
+.pad text { text-anchor: middle; pointer-events: none; }
+.pad-name { font-size: 11px; fill: #fff; opacity: 0.92; }
+.label { font-size: 15px; font-weight: 700; fill: #fff; }
+
+/* Peaux et fûts */
+.shell { fill: #6b2418; stroke: #e0a458; stroke-width: 2; }
+.kick .shell { fill: #3d130c; stroke-width: 4; }
+.head { fill: #f6efdc; stroke: #d9c28a; stroke-width: 3; }
+.drum .head { fill: #f3ead3; }
+.kick .head { fill: #1b0f0c; stroke: #b3732b; }
+.logo { fill: #ffb02e; opacity: 0.6; }
+.drum .pad-name { fill: #6b2418; }
+.drum .label { fill: #fff; }
+
+/* Cymbales dorées */
+.plate { fill: #facc15; stroke: #a16207; stroke-width: 2; }
+.bell { fill: #fde68a; stroke: #a16207; stroke-width: 1.5; }
+.cymbal .label { fill: #713f12; }
+.cymbal .pad-name { fill: #fde68a; }
+
+.pad:hover { filter: brightness(1.12); }
+.pad:focus { outline: none; }
+/* Un liseré sombre garde les noms lisibles quand un pied passe derrière. */
+.cymbal .pad-name { paint-order: stroke; stroke: #1d1208; stroke-width: 3px; }
+
+/* Frappé : le dessin s'enfonce et s'illumine. */
+.pad.active { transform: scale(0.96); filter: brightness(1.3) drop-shadow(0 0 14px #ffb02e); }
+.pad.active .head { fill: #ffe2a6; stroke: #ffb02e; }
+.pad.active .plate { fill: #fef08a; }
+.pad.active.kick .head { fill: #c9780c; }

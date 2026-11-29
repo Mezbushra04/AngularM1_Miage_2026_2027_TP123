@@ -1,0 +1,151 @@
+<section>
+  <div class="hero hero-live hero-discover">
+    <div class="hero-copy">
+      <p class="eyebrow">🌍 La scène publique</p>
+      <h1>Découvrir</h1>
+      <p>Des pistes à jouer, des musiciens à rencontrer.</p>
+    </div>
+    <app-equalizer />
+  </div>
+
+  <div class="tabs" role="tablist">
+    <button type="button" role="tab" data-tab="tracks" [class.active]="tab() === 'tracks'" [attr.aria-selected]="tab() === 'tracks'" (click)="tab.set('tracks')">🎵 Pistes</button>
+    <button type="button" role="tab" data-tab="musicians" [class.active]="tab() === 'musicians'" [attr.aria-selected]="tab() === 'musicians'" (click)="tab.set('musicians')">🧑‍🎤 Musiciens</button>
+  </div>
+
+  <article class="card">
+    @if (tab() === 'musicians') {
+      <app-musicians-tab />
+    } @else {
+      <input
+        class="search-input"
+        type="search"
+        placeholder="🔍 Rechercher un titre…"
+        [formControl]="filters.controls.q"
+        aria-label="Rechercher une piste publique par titre"
+      />
+
+      <div class="chips" role="group" aria-label="Style">
+        <button type="button" class="chip" [class.on]="!filters.controls.style.value" (click)="pickStyle('')">Tous</button>
+        @for (s of styles; track s) {
+          <button type="button" class="chip" [class.on]="filters.controls.style.value === s" [attr.data-style]="s" (click)="pickStyle(s)">
+            {{ look(s).emoji }} {{ s }}
+          </button>
+        }
+      </div>
+
+      <button type="button" class="link" data-toggle-filters (click)="showFilters.set(!showFilters())">
+        {{ showFilters() ? '▲ Masquer les filtres' : '⚙ Plus de filtres (tonalité, BPM)' }}
+      </button>
+
+      @if (showFilters()) {
+        <div class="filters">
+          <label>Tonalité
+            <select [formControl]="filters.controls.key">
+              <option value="">Toutes</option>
+              @for (k of keys; track k) {
+                <option [value]="k">{{ k }}</option>
+              }
+            </select>
+          </label>
+          <label>BPM min
+            <input type="number" min="20" max="300" [formControl]="filters.controls.bpmMin" />
+          </label>
+          <label>BPM max
+            <input type="number" min="20" max="300" [formControl]="filters.controls.bpmMax" />
+          </label>
+        </div>
+      }
+      @if (hasFilters()) {
+        <button type="button" class="reset" (click)="reset()">✖ Réinitialiser</button>
+      }
+
+      @if (!hasFilters() && trending().length > 0) {
+        <h2 class="section">🔥 Tendances</h2>
+        <div class="strip" data-trending>
+          @for (track of trending(); track track.id) {
+            <article class="tile" [style.background]="cover(track.style)">
+              <span class="emoji" aria-hidden="true">{{ look(track.style).emoji }}</span>
+              <b>{{ track.title }}</b>
+              <small>{{ track.ownerName }}</small>
+              <div class="stats">
+                <span>❤️ {{ short(track.likeCount) }}</span>
+                <span>▶ {{ short(track.plays) }}</span>
+              </div>
+              <button type="button" class="tile-play" (click)="play(track)" [attr.aria-label]="'Lire ' + track.title">▶</button>
+            </article>
+          }
+        </div>
+      }
+
+      <div class="sort-row">
+        <h2 class="section">{{ hasFilters() ? total() + ' résultat(s)' : 'Toutes les pistes · ' + total() }}</h2>
+        <div class="sorts" role="group" aria-label="Tri">
+          <button type="button" class="chip" data-sort="recent" [class.on]="sort() === 'recent'" (click)="setSort('recent')">🆕 Récents</button>
+          <button type="button" class="chip" data-sort="trending" [class.on]="sort() === 'trending'" (click)="setSort('trending')">🔥 Populaires</button>
+        </div>
+      </div>
+
+      @if (loading()) {
+        <p>Chargement…</p>
+      }
+      @if (error()) {
+        <p class="error" role="alert">{{ error() }}</p>
+      }
+
+      <div class="grid">
+        @for (track of tracks(); track track.id) {
+          <article class="track-tile" data-track>
+            <div class="cover" [style.background]="cover(track.style)">
+              <span class="emoji" aria-hidden="true">{{ look(track.style).emoji }}</span>
+              <button type="button" class="play" (click)="play(track)" [attr.aria-label]="'Lire ' + track.title" title="Lire">▶</button>
+            </div>
+            <div class="body">
+              <b class="title">{{ track.title }}</b>
+              <small>par
+                @if (track.ownerId) {
+                  <a [routerLink]="['/profile', track.ownerId]">{{ track.ownerName }}</a>
+                } @else {
+                  {{ track.ownerName }}
+                }
+                · {{ track.createdAt.slice(0, 10) }}</small>
+              <div class="meta-row">
+                @if (track.style) { <span class="badge">{{ track.style }}</span> }
+                @if (track.bpm) { <span class="badge">{{ track.bpm }} BPM</span> }
+                @if (track.key) { <span class="badge">{{ track.key }}</span> }
+              </div>
+              <div class="actions">
+                <button type="button" class="like" [class.liked]="track.liked" [attr.data-like]="track.id" [attr.aria-pressed]="!!track.liked" [attr.aria-label]="track.liked ? 'Ne plus aimer ' + track.title : 'Aimer ' + track.title" (click)="like(track)">
+                  {{ track.liked ? '❤️' : '🤍' }} {{ short(track.likeCount) }}
+                </button>
+                <span class="plays" title="Écoutes">▶ {{ short(track.plays) }}</span>
+              </div>
+            </div>
+          </article>
+        } @empty {
+          @if (!loading()) {
+            <p>🎵 Aucune piste publique ne correspond pour l'instant.</p>
+          }
+        }
+      </div>
+
+      <div class="pager">
+        <button type="button" (click)="go(page() - 1)" [disabled]="page() === 1">Préc.</button>
+        <span>Page {{ page() }} / {{ pages() }}</span>
+        <button type="button" (click)="go(page() + 1)" [disabled]="page() === pages()">Suiv.</button>
+      </div>
+
+      @if (audioError()) {
+        <p class="error" role="alert">{{ audioError() }}</p>
+      }
+      @if (audioUrl()) {
+        <div class="player">
+          @if (nowPlaying(); as current) {
+            <p>Lecture en cours : <b>{{ current.title }}</b> · {{ current.ownerName }}</p>
+          }
+          <audio [appVisualize]="(nowPlaying()?.title ?? '') + (nowPlaying()?.ownerName ? ' · par ' + nowPlaying()?.ownerName : '')" [src]="audioUrl()" controls autoplay></audio>
+        </div>
+      }
+    }
+  </article>
+</section>

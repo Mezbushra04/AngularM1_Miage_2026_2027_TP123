@@ -1,4 +1,5 @@
 import express from "express";
+import mongoose from "mongoose";
 import cors from "cors";
 import multer from "multer";
 import jwt from "jsonwebtoken";
@@ -8,6 +9,12 @@ import path from "node:path";
 import crypto from "node:crypto";
 import { User } from "./models/User.js";
 import { Track } from "./models/Track.js";
+import { Friendship } from "./models/Friendship.js";
+import { registerFriendRoutes } from "./friends.js";
+import { registerRecordingRoutes } from "./recordings.js";
+import { registerProfileRoutes } from "./profiles.js";
+import { registerDiscoverRoutes, sortSpecFor, toDiscoverTrack } from "./discover.js";
+import { registerAppointmentRoutes } from "./appointments.js";
 
 // Les fichiers audio restent sur le disque du serveur dans ce TP.
 // MongoDB ne conserve que leurs métadonnées : titre, nom, taille, etc.
@@ -32,6 +39,8 @@ const MAX_FILE_SIZE = 25 * 1024 * 1024;
 
 // Les types MIME autorisés correspondent aux formats demandés dans le sujet.
 const allowed = new Set([
+  // Les enregistrements faits dans le navigateur (MediaRecorder) sortent en webm ou ogg.
+  "audio/webm",
   "audio/mpeg",
   "audio/wav",
   "audio/x-wav",
@@ -50,6 +59,11 @@ function token(user) {
   return jwt.sign({ sub: user.id, email: user.email }, SECRET, {
     expiresIn: "2h",
   });
+}
+
+/** Vérifie un JWT (utilisé aussi par le WebSocket du jam) et retourne l'id utilisateur. */
+export function verifyToken(raw) {
+  return jwt.verify(raw, SECRET).sub;
 }
 
 /** Middleware Express qui protège les routes privées. */
@@ -108,7 +122,7 @@ const upload = multer({
   limits: { fileSize: MAX_FILE_SIZE },
   fileFilter: (_request, file, callback) => {
     // Seuls les types MIME audio demandés dans le sujet sont acceptés.
-    if (allowed.has(file.mimetype)) {
+    if (isAllowedAudioType(file.mimetype)) {
       console.log(`[multer] Type accepté : ${file.mimetype}`);
       return callback(null, true);
     }
@@ -118,6 +132,88 @@ const upload = multer({
     return callback(error);
   },
 });
+
+/**
+ * Le navigateur envoie parfois un type avec paramètres (« audio/webm;codecs=opus »).
+ * On ne garde que le type principal avant de le comparer à la liste autorisée.
+ */
+export function baseMimeType(mimetype = "") {
+  return String(mimetype).split(";")[0].trim().toLowerCase();
+}
+
+export function isAllowedAudioType(mimetype) {
+  return allowed.has(baseMimeType(mimetype));
+}
+
+/**
+ * Métadonnées d'un enregistrement de session : durée et ami avec qui le partager.
+ * Retourne { kind, durationSec, shareWith } ; shareWith est un identifiant brut
+ * (à vérifier côté base : il doit s'agir d'un ami), ou une erreur.
+ */
+export function parseRecordingMeta(body = {}) {
+  if (body.kind === undefined || body.kind === "track") {
+    return { kind: "track", durationSec: null, shareWith: null };
+  }
+  if (body.kind !== "recording") return { error: "kind doit valoir track ou recording" };
+
+  let durationSec = null;
+  if (body.durationSec !== undefined && body.durationSec !== "") {
+    durationSec = Number(body.durationSec);
+    if (!Number.isFinite(durationSec) || durationSec < 0 || durationSec > 3600) {
+      return { error: "durationSec doit être un nombre entre 0 et 3600" };
+    }
+    durationSec = Math.round(durationSec);
+  }
+
+  let shareWith = null;
+  if (body.shareWith !== undefined && body.shareWith !== "") {
+    if (!mongoose.isValidObjectId(String(body.shareWith))) {
+      return { error: "shareWith doit être un identifiant d'utilisateur valide" };
+    }
+    shareWith = String(body.shareWith);
+  }
+  return { kind: "recording", durationSec, shareWith };
+}
+
+/**
+ * TP4 : nettoie les métadonnées reçues (corps JSON ou multipart).
+ * Retourne { data } avec les champs valides, ou { error } avec un message.
+ * Les champs absents (undefined) sont ignorés, ce qui permet un PATCH partiel.
+ */
+export function parseTrackMeta(body = {}) {
+  const data = {};
+
+  if (body.visibility !== undefined) {
+    if (!["public", "private"].includes(body.visibility)) {
+      return { error: "visibility doit valoir public ou private" };
+    }
+    data.visibility = body.visibility;
+  }
+  if (body.title !== undefined) {
+    const title = String(body.title).trim();
+    if (!title) return { error: "Le titre ne peut pas être vide" };
+    data.title = title;
+  }
+  if (body.style !== undefined) data.style = String(body.style).trim().slice(0, 40);
+  if (body.key !== undefined) data.key = String(body.key).trim().slice(0, 10);
+  if (body.bpm !== undefined) {
+    if (body.bpm === "" || body.bpm === null) {
+      data.bpm = null;
+    } else {
+      const bpm = Number(body.bpm);
+      if (!Number.isFinite(bpm) || bpm < 20 || bpm > 300) {
+        return { error: "bpm doit être un nombre entre 20 et 300" };
+      }
+      data.bpm = Math.round(bpm);
+    }
+  }
+  return { data };
+}
+
+/** Échappe une saisie utilisateur avant de l'utiliser dans une RegExp. */
+function escapeRegex(text) {
+  return String(text).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
 
 /**
  * Construit l'application Express sans ouvrir de port.
@@ -272,7 +368,8 @@ export function createApp() {
     try {
       const page = Math.max(1, Number(req.query.page) || 1);
       const limit = Math.min(20, Math.max(1, Number(req.query.limit) || 5));
-      const filter = { ownerId: req.auth.sub };
+      // Les enregistrements ont leur propre page : on ne les mélange pas aux morceaux.
+      const filter = { ownerId: req.auth.sub, kind: { $ne: "recording" } };
 
       console.log(`[tracks] Lecture page=${page}, limit=${limit}, user=${req.auth.sub}`);
 
@@ -301,11 +398,12 @@ export function createApp() {
         ...track,
         id: String(track._id),
         _id: undefined,
+        sharedWith: (track.sharedWith || []).map(String),
       }));
 
       console.log(`[tracks] ${publicItems.length} piste(s) envoyée(s) sur ${total}`);
 
-      // envoi de la réponse JSON avec les pistes publiques, la page actuelle, la limite par page, 
+      // envoi de la réponse JSON avec les pistes publiques, la page actuelle, la limite par page,
       // le nombre total de pistes et le nombre total de pages.
       res.json({
         items: publicItems,
@@ -342,12 +440,44 @@ export function createApp() {
           return res.status(400).json({ message: "Fichier audio requis" });
         }
 
+        // TP4 : visibilité + métadonnées facultatives envoyées avec le fichier.
+        const meta = parseTrackMeta(req.body);
+        if (meta.error) {
+          await fsPromises.unlink(path.join(UPLOADS, req.file.filename)).catch(() => {});
+          return res.status(400).json({ message: meta.error });
+        }
+
+        // Enregistrement de session : toujours privé, partageable avec UN ami seulement.
+        const recording = parseRecordingMeta(req.body);
+        let shareWith = null;
+        if (!recording.error && recording.shareWith) {
+          const friends = await Friendship.exists({
+            status: "accepted",
+            $or: [
+              { requester: req.auth.sub, recipient: recording.shareWith },
+              { requester: recording.shareWith, recipient: req.auth.sub },
+            ],
+          });
+          if (friends) shareWith = recording.shareWith;
+          else recording.error = "Vous ne pouvez partager qu'avec vos amis";
+        }
+        if (recording.error) {
+          await fsPromises.unlink(path.join(UPLOADS, req.file.filename)).catch(() => {});
+          return res.status(400).json({ message: recording.error });
+        }
+        const isRecording = recording.kind === "recording";
+
         const track = await Track.create({
           ownerId: req.auth.sub,
-          title: req.body.title || req.file.originalname,
+          ...meta.data,
+          ...(isRecording ? { visibility: "private" } : {}),
+          kind: recording.kind,
+          durationSec: recording.durationSec,
+          ...(shareWith ? { sharedWith: [shareWith], sharedAt: new Date() } : {}),
+          title: meta.data.title || req.file.originalname,
           originalName: req.file.originalname,
           storedName: req.file.filename,
-          mimeType: req.file.mimetype,
+          mimeType: baseMimeType(req.file.mimetype),
           size: req.file.size,
         });
 
@@ -375,12 +505,97 @@ export function createApp() {
     },
   );
 
+  /**
+   * TP4 : liste paginée des pistes PUBLIQUES de tous les utilisateurs
+   * (les plus récentes d'abord). Filtres facultatifs : q (titre), style, key,
+   * bpmMin, bpmMax. Cette route est déclarée avant /api/tracks/:id/...
+   */
+  app.get("/api/tracks/public", auth, async (req, res, next) => {
+    try {
+      const page = Math.max(1, Number(req.query.page) || 1);
+      const limit = Math.min(20, Math.max(1, Number(req.query.limit) || 6));
+      const filter = { visibility: "public", kind: { $ne: "recording" } };
+
+      if (req.query.q) {
+        filter.title = { $regex: escapeRegex(req.query.q), $options: "i" };
+      }
+      if (req.query.style) {
+        filter.style = { $regex: `^${escapeRegex(req.query.style)}$`, $options: "i" };
+      }
+      if (req.query.key) {
+        filter.key = { $regex: `^${escapeRegex(req.query.key)}$`, $options: "i" };
+      }
+      const bpmMin = Number(req.query.bpmMin);
+      const bpmMax = Number(req.query.bpmMax);
+      if (req.query.bpmMin && Number.isFinite(bpmMin)) filter.bpm = { ...filter.bpm, $gte: bpmMin };
+      if (req.query.bpmMax && Number.isFinite(bpmMax)) filter.bpm = { ...filter.bpm, $lte: bpmMax };
+
+      const [items, total] = await Promise.all([
+        Track.find(filter)
+          .sort(sortSpecFor(req.query.sort))
+          .skip((page - 1) * limit)
+          .limit(limit)
+          .select("-storedName -sharedWith")
+          .populate("ownerId", "name")
+          .lean(),
+        Track.countDocuments(filter),
+      ]);
+
+      // On expose le nom de l'auteur, jamais son email ni son identifiant interne.
+      const publicItems = items.map((track) => toDiscoverTrack(track, req.auth.sub));
+
+      res.json({
+        items: publicItems,
+        page,
+        limit,
+        total,
+        pages: Math.max(1, Math.ceil(total / limit)),
+      });
+    } catch (error) {
+      console.error("[tracks] Erreur de la liste publique", error);
+      next(error);
+    }
+  });
+
+  /** TP4 : modifie visibilité / titre / métadonnées d'une piste de l'utilisateur. */
+  app.patch("/api/tracks/:id", auth, async (req, res, next) => {
+    try {
+      const meta = parseTrackMeta(req.body);
+      if (meta.error) return res.status(400).json({ message: meta.error });
+
+      // Un enregistrement ne peut jamais devenir public.
+      const publicRequested = meta.data.visibility === "public";
+      const track = await Track.findOneAndUpdate(
+        {
+          _id: req.params.id,
+          ownerId: req.auth.sub,
+          ...(publicRequested ? { kind: { $ne: "recording" } } : {}),
+        },
+        { $set: meta.data },
+        { new: true, runValidators: true },
+      );
+      if (!track) return res.status(404).json({ message: "Piste inconnue" });
+
+      console.log(`[tracks] Piste mise à jour : ${track.id}`);
+      res.json(track.toPublic());
+    } catch (error) {
+      console.error("[tracks] Erreur de mise à jour", error);
+      next(error);
+    }
+  });
+
   /** Envoie le contenu binaire d'une piste après vérification de sa propriété. */
   app.get("/api/tracks/:id/audio", auth, async (req, res, next) => {
     try {
+      // TP4 : le propriétaire écoute toujours sa piste ; les autres seulement
+      // si elle est publique ou partagée avec eux. Le contrôle est fait ici, côté serveur.
       const track = await Track.findOne({
         _id: req.params.id,
-        ownerId: req.auth.sub,
+        $or: [
+          { ownerId: req.auth.sub },
+          { visibility: "public" },
+          { sharedWith: req.auth.sub },
+        ],
       }).select("+storedName");
 
       if (!track) {
@@ -437,6 +652,13 @@ export function createApp() {
       next(error);
     }
   });
+
+  // TP4 : amis, invitations, partage de pistes privées et activité.
+  registerFriendRoutes(app, auth);
+  registerRecordingRoutes(app, auth);
+  registerProfileRoutes(app, auth);
+  registerDiscoverRoutes(app, auth);
+  registerAppointmentRoutes(app, auth);
 
   /** Gestionnaire central des erreurs connues de l'application. */
   app.use((error, _req, res, next) => {

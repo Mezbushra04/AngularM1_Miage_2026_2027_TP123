@@ -1,0 +1,30 @@
+<input class="search" type="search" [formControl]="q" placeholder="🔍 Rechercher un musicien par nom…" aria-label="Rechercher un musicien" />
+
+@if (error()) { <p class="error" role="alert">{{ error() }}</p> }
+@if (loading()) {
+  <p>Chargement…</p>
+} @else if (musicians().length === 0) {
+  <p data-empty>Aucun musicien ne correspond pour l'instant.</p>
+} @else {
+  <p class="count">{{ q.value.trim() ? 'Résultats' : '✨ Nouveaux musiciens' }} · {{ musicians().length }}</p>
+  <ul class="grid">
+    @for (m of musicians(); track m.id) {
+      <li class="musician" data-musician>
+        <app-avatar [src]="m.avatar" [name]="m.name" [size]="72" />
+        <b class="name"><a [routerLink]="['/profile', m.id]">{{ m.name }}</a></b>
+        <p class="bio">{{ m.bio || 'Pas encore de bio.' }}</p>
+        <div class="actions">
+          <a class="btn ghost" [routerLink]="['/profile', m.id]">Voir le profil</a>
+          @switch (m.relation) {
+            @case ('friends') { <span class="state" data-state="friends">🤝 Amis</span> }
+            @case ('sent') { <span class="state" data-state="sent">⏳ Invitation envoyée</span> }
+            @case ('received') { <a class="btn" routerLink="/friends" data-state="received">📩 Répondre</a> }
+            @default {
+              <button type="button" data-invite (click)="invite(m)" [disabled]="busy() === m.id">➕ Ajouter</button>
+            }
+          }
+        </div>
+      </li>
+    }
+  </ul>
+}

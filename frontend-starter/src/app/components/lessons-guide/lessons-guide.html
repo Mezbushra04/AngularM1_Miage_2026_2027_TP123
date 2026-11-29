@@ -1,0 +1,172 @@
+<section class="guide" aria-label="Apprendre un instrument">
+  <h3>📚 Apprendre</h3>
+  <p>Choisissez un instrument pour suivre un mini-cours. Cliquez sur les dessins : ça fait du son !</p>
+
+  <div class="cards" role="tablist">
+    @for (i of instruments; track i.id) {
+      <button type="button" class="card" role="tab" [class.on]="selected() === i.id" [attr.aria-selected]="selected() === i.id" [attr.data-course]="i.id" (click)="choose(i.id)">
+        <span class="big">{{ i.icon }}</span>
+        <b>{{ i.label }}</b>
+        <small>Voir le cours</small>
+      </button>
+    }
+  </div>
+
+  @if (selected(); as inst) {
+    <div class="course" data-course-view>
+      <nav class="steps" aria-label="Étapes du cours">
+        @for (s of steps(); track s.id; let n = $index) {
+          <button type="button" [class.on]="stepIndex() === n" [attr.data-step]="s.id" (click)="goTo(n)">{{ s.title }}</button>
+        }
+      </nav>
+
+      @if (lastNote()) {
+        <p class="note" role="status" data-last-note>🔊 {{ lastNote() }}</p>
+      }
+
+      @switch (step()?.id) {
+        @case ('staff') {
+          <p>Une <b>portée</b> a 5 lignes. La <b>clé de sol</b> au début (𝄞) indique que la 2<sup>e</sup> ligne en partant du bas est un <b>Sol</b>. Les notes montent quand on monte sur la portée. Cliquez sur une note :</p>
+          <svg class="staff" viewBox="0 0 520 150" role="img" aria-label="Portée en clé de sol avec la gamme de Do">
+            @for (line of [28, 46, 64, 82, 100]; track line) {
+              <line [attr.x1]="10" x2="510" [attr.y1]="line" [attr.y2]="line" />
+            }
+            <text x="18" y="108" class="clef">𝄞</text>
+            <text x="18" y="140" class="clef-fallback">Clé de sol</text>
+            @for (n of staffNotes; track n.midi; let k = $index) {
+              <g class="sn" tabindex="0" role="button" [attr.aria-label]="n.name" [attr.data-staff-note]="n.name + n.midi" (click)="pressKey(n.midi)" (keydown.enter)="pressKey(n.midi)">
+                @if (n.step === 0) {
+                  <line [attr.x1]="85 + k * 55 - 16" [attr.x2]="85 + k * 55 + 16" [attr.y1]="staffY(0)" [attr.y2]="staffY(0)" class="ledger" />
+                }
+                <ellipse [attr.cx]="85 + k * 55" [attr.cy]="staffY(n.step)" rx="10" ry="7" />
+                <text [attr.x]="85 + k * 55" y="146" text-anchor="middle">{{ n.name }}</text>
+              </g>
+            }
+          </svg>
+          <p class="tip">💡 Astuce : <b>Do Ré Mi Fa Sol La Si Do</b>, ce sont les 7 notes de base, puis ça recommence plus aigu.</p>
+        }
+        @case ('keys') {
+          <p>Le clavier répète un motif : des groupes de <b>2 touches noires</b>, puis de <b>3</b>. Le <b>Do</b> est toujours juste à gauche du groupe de 2 noires. Les touches noires sont les dièses (♯).</p>
+          <div class="keyboard" [style.--whites]="whiteCount" role="group" aria-label="Clavier d'une octave">
+            @for (k of octave; track k.midi) {
+              <button type="button" class="key" [class.black]="k.black" [style.left.%]="(k.left * 100) / whiteCount" [attr.data-key]="k.midi" [attr.aria-label]="k.name" (pointerdown)="pressKey(k.midi)">
+                <span>{{ k.name }}</span>
+              </button>
+            }
+          </div>
+          <p class="tip">💡 Essayez de trouver tous les <b>Do</b> : ils ont le même nom car ils sont à une octave d'écart.</p>
+        }
+        @case ('song') {
+          <p>Première mélodie : <b>« Au clair de la lune »</b>, avec seulement 4 notes : <b>Do Ré Mi</b>. Écoutez, puis refaites-la sur le clavier.</p>
+          <div class="keyboard" [style.--whites]="whiteCount" role="group" aria-label="Clavier d'une octave">
+            @for (k of octave; track k.midi) {
+              <button type="button" class="key" [class.black]="k.black" [style.left.%]="(k.left * 100) / whiteCount" [attr.data-key]="k.midi" [attr.aria-label]="k.name" (pointerdown)="pressKey(k.midi)">
+                <span>{{ k.name }}</span>
+              </button>
+            }
+          </div>
+          <p>Do Do Do Ré · Mi — Ré — · Do Mi Ré Ré · Do ———</p>
+          <div class="player">
+            @if (playing()) {
+              <button type="button" data-stop (click)="stop()">⏹ Arrêter</button>
+            } @else {
+              <button type="button" data-play-song (click)="playSong()">▶ Écouter la mélodie</button>
+            }
+            <label class="check">Tempo {{ bpm() }}
+              <input type="range" min="50" max="140" [value]="bpm()" (input)="bpm.set(+$any($event.target).value)" />
+            </label>
+          </div>
+        }
+        @case ('strings') {
+          <p>Une guitare a <b>6 cordes</b>. De la plus grave (en bas) à la plus aiguë (en haut) : <b>Mi · La · Ré · Sol · Si · Mi</b>. Pincez-les en cliquant :</p>
+          <div class="neck strings-only">
+            @for (s of strings; track s.open; let n = $index) {
+              <button type="button" class="string" [style.--thick.px]="1 + n * 0.6" [attr.data-string]="n" (pointerdown)="pluck(n, 0)">
+                <span class="label">{{ s.name }}</span><i></i>
+              </button>
+            }
+          </div>
+          <p class="tip">💡 Pour s'en souvenir : « <b>M</b>i <b>L</b>a <b>R</b>é <b>S</b>ol <b>S</b>i <b>M</b>i » → <i>Mon Lapin Rêve Souvent Sous Mon lit</i> 🐰</p>
+        }
+        @case ('frets') {
+          <p>Les barres métalliques du manche sont les <b>frettes</b>. Chaque case que vous montez, la note monte d'<b>un demi-ton</b> (la case 0 = corde à vide). Cliquez sur une case :</p>
+          <div class="fretboard" role="group" aria-label="Manche de guitare">
+            <div class="fret-head">
+              <span></span>
+              @for (f of frets; track f) { <span>{{ f }}</span> }
+            </div>
+            @for (s of strings; track s.open; let n = $index) {
+              <div class="fret-row">
+                <b>{{ s.name }}</b>
+                @for (f of frets; track f) {
+                  <button type="button" [attr.data-fret]="n + '-' + f" [attr.aria-label]="s.name + ' case ' + f" (pointerdown)="pluck(n, f)">{{ noteName(s.open + f) }}</button>
+                }
+              </div>
+            }
+          </div>
+        }
+        @case ('chord') {
+          <p>Un <b>accord</b>, c'est plusieurs cordes jouées ensemble. Le plus facile : <b>{{ chord.name }} ({{ chord.id }})</b>, avec seulement 2 doigts (cases 2 des cordes La et Ré). Les autres cordes se jouent à vide.</p>
+          <div class="chord-diagram" aria-label="Diagramme de l'accord Mi mineur">
+            @for (s of strings; track s.open; let n = $index) {
+              <div class="cd-row">
+                <b>{{ s.name }}</b>
+                <span class="dot" [class.mute]="chord.frets[n] < 0" [class.open]="chord.frets[n] === 0">{{ chord.frets[n] < 0 ? '✕' : chord.frets[n] === 0 ? '○' : chord.frets[n] }}</span>
+              </div>
+            }
+          </div>
+          <div class="player">
+            <button type="button" data-strum (click)="strumChord()">⬇ Gratter l'accord</button>
+          </div>
+          <p class="tip">💡 Entraînez-vous ensuite dans l'onglet de la guitare, pendant une backing track : touches 1 à 6 pour changer d'accord.</p>
+        }
+        @case ('kit') {
+          <p>Une batterie, c'est plusieurs éléments qu'on frappe aux baguettes ou au pied. Cliquez sur chaque nom pour l'entendre :</p>
+          <div class="pads">
+            @for (p of pads; track p.id) {
+              <button type="button" [attr.data-pad]="p.id" (pointerdown)="hit(p.id)">{{ p.name }}</button>
+            }
+          </div>
+          <p class="tip">💡 La <b>grosse caisse</b> (pédale) donne le pouls, la <b>caisse claire</b> claque sur les temps 2 et 4, le <b>charleston</b> garde le tempo.</p>
+        }
+        @case ('beat') {
+          <p>Le rythme rock de base se compte « <b>1 & 2 & 3 & 4 &</b> » : charleston sur tous les temps, grosse caisse sur 1 et 3, caisse claire sur 2 et 4.</p>
+          <table class="grid" aria-label="Rythme de base">
+            <thead>
+              <tr><th></th>@for (c of counts; track $index) { <th [class.now]="highlight() === $index">{{ c }}</th> }</tr>
+            </thead>
+            <tbody>
+              @for (row of beat; track row.pad) {
+                <tr>
+                  <th>{{ row.label }}</th>
+                  @for (on of row.steps; track $index) {
+                    <td [class.on]="on" [class.now]="highlight() === $index">{{ on ? '●' : '' }}</td>
+                  }
+                </tr>
+              }
+            </tbody>
+          </table>
+          <div class="player">
+            @if (playing()) {
+              <button type="button" data-stop (click)="stop()">⏹ Arrêter</button>
+            } @else {
+              <button type="button" data-play-beat (click)="playBeat()">▶ Écouter le rythme</button>
+            }
+            <label class="check">Tempo {{ bpm() }}
+              <input type="range" min="50" max="140" [value]="bpm()" (input)="bpm.set(+$any($event.target).value)" />
+            </label>
+          </div>
+        }
+      }
+
+      <div class="nav">
+        <button type="button" data-prev [disabled]="stepIndex() === 0" (click)="goTo(stepIndex() - 1)">← Précédent</button>
+        @if (!isLast()) {
+          <button type="button" data-next (click)="goTo(stepIndex() + 1)">Suivant →</button>
+        } @else {
+          <span data-done>🎉 Cours terminé ! Entraînez-vous sur une backing track.</span>
+        }
+      </div>
+    </div>
+  }
+</section>

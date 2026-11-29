@@ -1,13 +1,69 @@
-<section class="card">
-  <h1>Mon profil</h1>
-  @if (auth.currentUser(); as user) {
-    <p>
-      <b>{{ user.name }}</b><br />{{ user.email }}<br />
-      Membre depuis {{ user.createdAt.slice(0, 10) }}
-    </p>
-    <form [formGroup]="form" (ngSubmit)="save()">
-      <label>Nouveau nom<input formControlName="name" /></label>
-      <button type="submit">Enregistrer</button>
-    </form>
+<h2 class="sr-only" hidden>Mon profil</h2>
+@if (profile(); as p) {
+  <section class="head">
+    <div class="photo">
+      <app-avatar [src]="p.avatar" [name]="p.name" [size]="110" />
+      <label>
+        📷 Changer la photo
+        <input type="file" accept="image/jpeg,image/png,image/webp" (change)="onPhoto($event)" data-photo-input />
+      </label>
+      @if (p.avatar) {
+        <button type="button" (click)="removePhoto()" data-photo-remove>Supprimer</button>
+      }
+    </div>
+
+    <div class="who">
+      <h2>{{ p.name }}</h2>
+      <ul class="stats">
+        <li data-stat-friends><b>{{ p.stats.friends }}</b> ami(s)</li>
+        <li data-stat-tracks><b>{{ p.stats.publicTracks }}</b> piste(s) publique(s)</li>
+        <li data-stat-recordings><b>{{ p.stats.recordings ?? 0 }}</b> enregistrement(s)</li>
+      </ul>
+      @if (p.bio) {
+        <p class="bio" data-bio>{{ p.bio }}</p>
+      } @else {
+        <p class="bio"><i>Pas encore de bio : présentez-vous dans l'onglet Profil.</i></p>
+      }
+    </div>
+  </section>
+
+  <div class="manage">
+    <button type="button" data-manage (click)="toggleAppointments()">
+      📅 Gérer mes rendez-vous
+      @if (pending() > 0) {
+        <span class="badge" data-pending>{{ pending() }}</span>
+      }
+    </button>
+  </div>
+  @if (showAppointments()) {
+    <app-appointments-panel />
   }
-</section>
+
+  <div class="tabs" role="tablist">
+    <button type="button" role="tab" data-tab="profile" [class.active]="tab() === 'profile'" [attr.aria-selected]="tab() === 'profile'" (click)="tab.set('profile')">Profil</button>
+    <button type="button" role="tab" data-tab="lessons" [class.active]="tab() === 'lessons'" [attr.aria-selected]="tab() === 'lessons'" (click)="tab.set('lessons')">Cours gratuits</button>
+  </div>
+
+  @if (message()) { <p class="ok" role="status">{{ message() }}</p> }
+  @if (error()) { <p class="error" role="alert">{{ error() }}</p> }
+
+  @if (tab() === 'profile') {
+    <form [formGroup]="profileForm" (ngSubmit)="saveProfile()" data-profile-form>
+      <label>Nom
+        <input type="text" formControlName="name" maxlength="40" />
+      </label>
+      <label>Bio
+        <textarea formControlName="bio" rows="4" maxlength="300" placeholder="Parlez de votre musique, de vos groupes…"></textarea>
+        <span class="counter">{{ bioLength() }}/300</span>
+      </label>
+      <p><small>Email : {{ p.email }} (visible uniquement par vous) · Membre depuis le {{ p.memberSince | date: 'dd/MM/yyyy' }}</small></p>
+      <button type="submit" [disabled]="profileForm.invalid || saving()">Enregistrer</button>
+    </form>
+  } @else {
+    <app-lessons-guide />
+  }
+} @else if (error()) {
+  <p class="error" role="alert">{{ error() }}</p>
+} @else {
+  <p>Chargement…</p>
+}

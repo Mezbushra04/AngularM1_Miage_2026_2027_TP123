@@ -1,0 +1,51 @@
+<div class="drums" role="group" aria-label="Batterie : tapez sur les éléments avec la souris ou le clavier">
+  <p class="drums-title">🥁 Batterie : tapez sur les éléments !</p>
+
+  <svg class="kit" viewBox="0 0 680 340" role="presentation">
+    <!-- Pieds et supports -->
+    <g class="stands" aria-hidden="true">
+      <line x1="130" y1="62" x2="130" y2="318" />
+      <line x1="58" y1="160" x2="58" y2="318" />
+      <line x1="175" y1="240" x2="175" y2="318" />
+      <line x1="255" y1="140" x2="300" y2="190" />
+      <line x1="400" y1="140" x2="360" y2="190" />
+      <line x1="515" y1="238" x2="508" y2="318" />
+      <line x1="635" y1="238" x2="642" y2="318" />
+      <line x1="262" y1="318" x2="398" y2="318" />
+    </g>
+
+    @for (pad of drawn; track pad.id) {
+      @let shape = kit[pad.id];
+      <g
+        class="pad"
+        [class.active]="isActive(pad)"
+        [class.kick]="shape.kind === 'kick'"
+        [class.drum]="shape.kind === 'drum'"
+        [class.cymbal]="shape.kind === 'cymbal'"
+        [attr.data-pad]="pad.id"
+        role="button"
+        tabindex="-1"
+        [attr.aria-label]="pad.name"
+        (pointerdown)="hit(pad)"
+      >
+        @if (shape.kind === 'kick') {
+          <circle class="shell" [attr.cx]="shape.cx" [attr.cy]="shape.cy" [attr.r]="shape.rx" />
+          <circle class="head" [attr.cx]="shape.cx" [attr.cy]="shape.cy" [attr.r]="shape.rx - 14" />
+          <circle class="logo" [attr.cx]="shape.cx" [attr.cy]="shape.cy" [attr.r]="22" />
+          <text class="pad-name" [attr.x]="shape.cx" [attr.y]="shape.cy - 36">{{ shape.short }}</text>
+          <text class="label" [attr.x]="shape.cx" [attr.y]="shape.cy + 7">{{ labels()[pad.code] }}</text>
+        } @else if (shape.kind === 'drum') {
+          <rect class="shell" [attr.x]="shape.cx - shape.rx" [attr.y]="shape.cy" [attr.width]="shape.rx * 2" [attr.height]="shape.ry + 22" rx="4" />
+          <ellipse class="head" [attr.cx]="shape.cx" [attr.cy]="shape.cy" [attr.rx]="shape.rx" [attr.ry]="shape.ry" />
+          <text class="pad-name" [attr.x]="shape.cx" [attr.y]="shape.cy - 2">{{ shape.short }}</text>
+          <text class="label" [attr.x]="shape.cx" [attr.y]="shape.cy + shape.ry + 16">{{ labels()[pad.code] }}</text>
+        } @else {
+          <ellipse class="plate" [attr.cx]="shape.cx" [attr.cy]="shape.cy" [attr.rx]="shape.rx" [attr.ry]="shape.ry" />
+          <ellipse class="bell" [attr.cx]="shape.cx" [attr.cy]="shape.cy" [attr.rx]="shape.rx * 0.2" [attr.ry]="shape.ry * 0.45" />
+          <text class="pad-name" [attr.x]="shape.cx" [attr.y]="shape.nameAbove ? shape.cy - shape.ry - 6 : shape.cy + shape.ry + 13">{{ shape.short }}</text>
+          <text class="label" [attr.x]="shape.cx + shape.rx * 0.55" [attr.y]="shape.cy + 4">{{ labels()[pad.code] }}</text>
+        }
+      </g>
+    }
+  </svg>
+</div>

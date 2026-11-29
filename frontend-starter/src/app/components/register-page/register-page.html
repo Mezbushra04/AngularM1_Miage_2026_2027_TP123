@@ -1,34 +1,27 @@
-<section class="card">
+<div class="auth">
+  <aside class="stage" aria-hidden="true">
+    <p class="stage-kicker">Rejoignez la scène</p>
+    <h2>Jouez.<br />Partagez.<br />Jammez.</h2>
+    <p class="stage-text">Vos backing tracks, vos amis et votre ampli dans un seul cloud.</p>
+    <div class="eq">
+      @for (b of bars; track b) { <i [style.--i]="b"></i> }
+    </div>
+    <ul class="chips">
+      <li>🎸 Backing tracks</li><li>🥁 Jam en direct</li><li>🎹 Cours gratuits</li>
+    </ul>
+    <span class="note n1">♪</span><span class="note n2">♫</span><span class="note n3">♩</span>
+  </aside>
+<section class="card auth-card">
   <h1>Créer un compte</h1>
   <form [formGroup]="form" (ngSubmit)="submit()">
-    <label>
-      Nom
-      <input formControlName="name" />
-    </label>
-    @if (form.controls.name.invalid && form.controls.name.touched) {
-      <p class="error">Le nom est obligatoire.</p>
-    }
-
-    <label>
-      Email
-      <input type="email" formControlName="email" />
-    </label>
-    @if (form.controls.email.invalid && form.controls.email.touched) {
-      <p class="error">Entrez un email valide.</p>
-    }
-
-    <label>
-      Mot de passe
-      <input type="password" formControlName="password" />
-    </label>
-    @if (form.controls.password.invalid && form.controls.password.touched) {
-      <p class="error">Le mot de passe doit contenir au moins 8 caractères.</p>
-    }
-
+    <label>Nom<input formControlName="name" /></label>
+    <label>Email<input type="email" formControlName="email" /></label>
+    <label>Mot de passe<input type="password" formControlName="password" /></label>
     <button type="submit">Créer mon compte</button>
   </form>
   @if (error()) {
     <p class="error">{{ error() }}</p>
   }
-  <p><a routerLink="/login">J'ai déjà un compte</a></p>
+  <p><a routerLink="/login">Déjà inscrit ?</a></p>
 </section>
+</div>

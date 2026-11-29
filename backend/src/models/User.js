@@ -17,6 +17,11 @@ const schema = new mongoose.Schema(
     },
     // select:false empêche de renvoyer le hash par défaut dans les requêtes.
     passwordHash: { type: String, required: true, select: false },
+    // TP4 : profil public.
+    bio: { type: String, trim: true, maxlength: 300, default: "" },
+    // Petite photo carrée (data URL JPEG/PNG/WebP). Exclue par défaut des requêtes :
+    // on ne la lit que pour les pages de profil (.select("+avatar")).
+    avatar: { type: String, default: "", select: false },
   },
   { timestamps: true },
 );

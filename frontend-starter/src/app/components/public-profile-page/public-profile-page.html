@@ -1,0 +1,66 @@
+@if (profile(); as p) {
+  <section class="head">
+    <app-avatar [src]="p.avatar" [name]="p.name" [size]="110" />
+    <div class="who">
+      <h2>{{ p.name }}</h2>
+      @if (p.relation === 'friend') { <small data-friend>🤝 Vous êtes amis</small> }
+      <ul class="stats">
+        <li data-stat-friends><b>{{ p.stats.friends }}</b> ami(s)</li>
+        <li data-stat-tracks><b>{{ p.stats.publicTracks }}</b> piste(s) publique(s)</li>
+      </ul>
+      @if (p.bio) { <p class="bio" data-bio>{{ p.bio }}</p> }
+    </div>
+  </section>
+
+  <div class="tabs" role="tablist">
+    <button type="button" role="tab" data-tab="profile" [class.active]="tab() === 'profile'" (click)="tab.set('profile')">Profil</button>
+    <button type="button" role="tab" data-tab="lessons" [class.active]="tab() === 'lessons'" (click)="tab.set('lessons')">Cours gratuits</button>
+  </div>
+
+  @if (tab() === 'profile') {
+    <p>Membre depuis le {{ p.memberSince.slice(0, 10) }}.</p>
+    @if (p.relation === 'friend') {
+      <p><button type="button" (click)="tab.set('lessons')">🎓 Demander un cours gratuit à {{ p.name }}</button></p>
+    }
+  } @else if (p.relation !== 'friend') {
+    <p data-not-friend>
+      Seuls les amis de {{ p.name }} peuvent demander un cours.
+      <a routerLink="/friends">Aller à la page Amis</a> pour l'inviter.
+    </p>
+  } @else {
+    <h3>🎓 Cours gratuits avec {{ p.name }}</h3>
+    <p>Choisissez l'instrument que vous voulez apprendre :</p>
+    <div class="choices" role="group" aria-label="Instrument du cours">
+      @for (i of instruments; track i.id) {
+        <button type="button" class="choice" [class.on]="form.controls.instrument.value === i.id" [attr.data-choice]="i.id" (click)="pick(i.id)">
+          <span class="big">{{ i.icon }}</span> {{ i.label }}
+        </button>
+      }
+    </div>
+
+    <h3>📅 Choisir un rendez-vous</h3>
+    @if (sent()) {
+      <p class="ok" role="status" data-sent>Demande envoyée ✔ {{ p.name }} va l'accepter ou la refuser (vous verrez la réponse dans « Gérer mes rendez-vous » sur votre profil).</p>
+    }
+    @if (error()) { <p class="error" role="alert">{{ error() }}</p> }
+    <form [formGroup]="form" (ngSubmit)="book()" data-booking-form>
+      <p>Cours de <b>{{ info(form.controls.instrument.value).icon }} {{ info(form.controls.instrument.value).label }}</b></p>
+      <label>Date et heure
+        <input type="datetime-local" formControlName="start" [min]="minStart()" />
+      </label>
+      <label>Durée
+        <select formControlName="durationMin">
+          @for (d of durations; track d) { <option [value]="d">{{ d }} min</option> }
+        </select>
+      </label>
+      <label>Message (facultatif)
+        <textarea formControlName="message" rows="3" maxlength="300" placeholder="Votre niveau, ce que vous aimeriez travailler…"></textarea>
+      </label>
+      <button type="submit" [disabled]="form.invalid || sending()">Envoyer la demande</button>
+    </form>
+  }
+} @else if (error()) {
+  <p class="error" role="alert">{{ error() }}</p>
+} @else {
+  <p>Chargement…</p>
+}

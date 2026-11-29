@@ -1,0 +1,80 @@
+<section aria-label="Mes rendez-vous">
+  @if (error()) {
+    <p class="error" role="alert">{{ error() }}</p>
+  }
+  @if (loading()) {
+    <p>Chargement…</p>
+  } @else {
+    <div class="group">
+      <h3>Demandes reçues ({{ data().asTeacher.length }})</h3>
+      @if (data().asTeacher.length === 0) {
+        <p data-empty-teacher>Aucune demande pour l'instant. Activez un cours dans l'onglet « Cours » pour en recevoir.</p>
+      } @else {
+        <ul>
+          @for (a of data().asTeacher; track a.id) {
+            <li [class.pending]="a.status === 'pending' && !a.past" data-teacher-item>
+              <div class="row">
+                <b>{{ info(a.instrument).icon }} {{ info(a.instrument).label }}</b>
+                <span>de <a [routerLink]="['/profile', a.studentId]">{{ a.studentName }}</a></span>
+                <span class="status" [class]="'status ' + a.status">{{ label[a.status] }}</span>
+              </div>
+              <div>{{ a.start | date: 'EEEE dd/MM/yyyy à HH:mm' }} · {{ a.durationMin }} min</div>
+              @if (a.message) {
+                <p class="msg">« {{ a.message }} »</p>
+              }
+              @if (a.teacherNote) {
+                <small>Votre réponse : {{ a.teacherNote }}</small>
+              }
+              @if (a.status === 'pending' && !a.past) {
+                <div class="actions">
+                  <input
+                    type="text"
+                    maxlength="200"
+                    placeholder="Message (facultatif)"
+                    [ngModel]="notes()[a.id] ?? ''"
+                    (ngModelChange)="setNote(a.id, $event)"
+                    aria-label="Message pour l'élève"
+                  />
+                  <button type="button" data-accept (click)="respond(a, 'accept')">✅ Accepter</button>
+                  <button type="button" data-decline (click)="respond(a, 'decline')">❌ Refuser</button>
+                </div>
+              } @else if (a.status === 'accepted' && !a.past) {
+                <div class="actions">
+                  <button type="button" data-cancel (click)="cancel(a)">Annuler le rendez-vous</button>
+                </div>
+              }
+            </li>
+          }
+        </ul>
+      }
+    </div>
+
+    <div class="group">
+      <h3>Mes demandes envoyées ({{ data().asStudent.length }})</h3>
+      @if (data().asStudent.length === 0) {
+        <p data-empty-student>Vous n'avez réservé aucun cours. <a routerLink="/teachers">Trouver un professeur</a></p>
+      } @else {
+        <ul>
+          @for (a of data().asStudent; track a.id) {
+            <li data-student-item>
+              <div class="row">
+                <b>{{ info(a.instrument).icon }} {{ info(a.instrument).label }}</b>
+                <span>avec <a [routerLink]="['/profile', a.teacherId]">{{ a.teacherName }}</a></span>
+                <span class="status" [class]="'status ' + a.status">{{ label[a.status] }}</span>
+              </div>
+              <div>{{ a.start | date: 'EEEE dd/MM/yyyy à HH:mm' }} · {{ a.durationMin }} min</div>
+              @if (a.teacherNote) {
+                <small>Réponse du professeur : {{ a.teacherNote }}</small>
+              }
+              @if ((a.status === 'pending' || a.status === 'accepted') && !a.past) {
+                <div class="actions">
+                  <button type="button" data-cancel (click)="cancel(a)">Annuler</button>
+                </div>
+              }
+            </li>
+          }
+        </ul>
+      }
+    </div>
+  }
+</section>

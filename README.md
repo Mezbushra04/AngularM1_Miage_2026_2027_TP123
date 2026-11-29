@@ -1,7 +1,11 @@
-# Guitar Practice Cloud — package étudiant
+# Guitar Practice Cloud — Jam Room
 
-Ce dépôt contient uniquement les ressources nécessaires aux trois TP :
-`backend/` et `frontend-starter/`, ainsi que les sujets et documents utiles.
+Application web pour guitaristes et musiciens : déposer ses backing tracks (privés ou publics), les partager avec des amis, découvrir la scène publique, jouer à deux en temps réel, s'enregistrer et suivre des cours gratuits.
+
+Ce dépôt contient `backend/` (Express, MongoDB) et `frontend-starter/` (Angular 22), ainsi que les sujets et documents des TP.
+
+- Version `v1.0` : rendu TP1 à TP3.
+- Version `v2.0` : mini-projet TP4 (voir ci-dessous).
 
 ## Prérequis
 
@@ -9,7 +13,6 @@ Ce dépôt contient uniquement les ressources nécessaires aux trois TP :
 - un compte MongoDB Atlas par binôme ;
 - Git et un navigateur récent.
 - Un IDE de qualité
-- Recommandé : un abonnement à un 
 
 Consulter [ATLAS_SETUP.md](ATLAS_SETUP.md) pour créer la base de données.
 
@@ -43,10 +46,24 @@ npm start
 Ouvrir `http://localhost:4200`. Le compte de démonstration est
 `demo@example.com` / `Demo1234!`.
 
+## TP4 : fonctionnalités ajoutées
+
+- **Profil** : photo, bio, nombre d'amis, pistes publiques ; page publique d'un musicien (`/profile/:id`).
+- **Découvrir** : pistes publiques (recherche, style, tonalité, BPM, tendances, likes, écoutes) et musiciens (recherche, invitation).
+- **Amis** : inviter, accepter, retirer, activité des amis, partage de pistes privées, notifications.
+- **Jam** : salle à deux en temps réel (WebSocket), piano, batterie, guitare, visualiseur ; enregistrement des sessions (page « Mes enregistrements »).
+- **Cours gratuits** : piano, guitare et batterie interactifs ; **rendez-vous** demandés par les amis et acceptés ou refusés depuis le profil.
+- **Design** : thème « ampli de scène » (laiton, voyants, égaliseurs animés).
+
+Tests : `cd backend && npm test` (74 tests) et `cd frontend-starter && npx ng test --watch=false` (327 tests). Le détail du travail, des choix techniques et des résultats est dans [REPORT.md](REPORT.md).
+
+> Après un `git pull`, relancer `npm install` dans `backend/` (dépendance `ws` pour le jam).
+
 ## Documents de travail
 
 - [SUJET_ETUDIANT_TP1.md](SUJET_ETUDIANT_TP1.md), [SUJET_ETUDIANT_TP2.md](SUJET_ETUDIANT_TP2.md) et [SUJET_ETUDIANT_TP3.md](SUJET_ETUDIANT_TP3.md) : missions des trois séances ;
-- [API_CONTRACT.md](API_CONTRACT.md) : endpoints, authentification et formats échangés ;
+- [API_CONTRACT.md](API_CONTRACT.md) : endpoints (TP1 à TP4), authentification et formats échangés ;
+- [REPORT.md](REPORT.md) : rapport du TP4 ;
 - [RAPPORT_IA_MODELE.md](RAPPORT_IA_MODELE.md) : modèle de compte rendu.
 - [CONSEILS_POUR_UTIISER_ASSISTANT_AI.md](CONSEILS_POUR_UTIISER_ASSISTANT_AI.md) : utiliser correctement un assistant IA, quel que soit l’outil choisi.
 
@@ -57,6 +74,6 @@ Le backend contient également ses propres consignes pour les assistants :
 Node.js, Express, Mongoose, MongoDB, l’authentification, Multer, les uploads,
 les logs et les tests.
 
-Les fichiers audio présents dans `frontend-starter/fichiers-audio-de-test/` sont
-des fixtures fournies pour les essais. Aucun fichier uploadé, dossier de
+Seuls deux petits fichiers audio de test (`song1.mp3`, `song2.mp3`) sont versionnés dans
+`frontend-starter/fichiers-audio-de-test/` ; les autres fichiers de ce dossier sont ignorés par Git. Aucun fichier uploadé, dossier de
 dépendances (`node_modules`), fichier `.env` ou identifiant local n’est inclus.

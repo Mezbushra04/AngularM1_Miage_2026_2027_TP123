@@ -1,23 +1,32 @@
 import { Component, computed, inject, OnDestroy, signal } from '@angular/core';
+import { AudioVisualizeDirective } from '../../shared/audio/audio-visualize.directive';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { HttpEventType } from '@angular/common/http';
-import { Track } from '../../shared/models/track.model';
+import { Track, Visibility } from '../../shared/models/track.model';
 import { TrackService } from '../../shared/services/track.service';
+import { FriendService } from '../../shared/services/friend.service';
+import { FriendItem } from '../../shared/models/friend.model';
+import { coverGradient, styleLook } from '../discover-page/discover-style';
 import { SnackbarService } from '../../shared/services/snackbar.service';
 
 const MAX_SIZE_BYTES = 25 * 1024 * 1024;
 const ACCEPTED_TYPES = ['audio/mpeg', 'audio/wav', 'audio/ogg', 'audio/x-m4a', 'audio/mp4'];
 
 @Component({
-  imports: [ReactiveFormsModule],
+  imports: [ReactiveFormsModule, AudioVisualizeDirective],
   templateUrl: './tracks-page.html',
   styleUrl: './tracks-page.css',
 })
 export class TracksPageComponent implements OnDestroy {
   private readonly service = inject(TrackService);
   private readonly snackbar = inject(SnackbarService);
+  private readonly friendsApi = inject(FriendService);
 
   readonly tracks = signal<Track[]>([]);
+  readonly bars = Array.from({ length: 40 }, (_, i) => i);
+  readonly publicCount = computed(() => this.tracks().filter((t) => t.visibility === 'public').length);
+  look = (t: Track) => styleLook(t.style);
+  cover = (t: Track) => coverGradient(t.style);
   readonly searchTerm = signal('');
   readonly searchResults = signal<Track[] | null>(null);
   readonly searching = signal(false);
@@ -46,6 +55,18 @@ export class TracksPageComponent implements OnDestroy {
   readonly audioError = signal('');
 
   readonly title = new FormControl('', { nonNullable: true });
+  // TP4 : visibilité et métadonnées musicales choisies avant l'envoi.
+  readonly visibility = new FormControl<Visibility>('private', { nonNullable: true });
+  readonly style = new FormControl('', { nonNullable: true });
+  readonly bpm = new FormControl<number | null>(null);
+  readonly key = new FormControl('', { nonNullable: true });
+  // TP4 : panneau de partage d'une piste avec des amis.
+  readonly sharingTrack = signal<Track | null>(null);
+  readonly shareFriends = signal<FriendItem[]>([]);
+  readonly shareSelection = signal<ReadonlySet<string>>(new Set());
+  readonly shareLoading = signal(false);
+  readonly shareSaving = signal(false);
+  readonly togglingIds = signal<ReadonlySet<string>>(new Set());
   readonly search = new FormControl('', { nonNullable: true });
   file?: File;
 
@@ -140,7 +161,14 @@ export class TracksPageComponent implements OnDestroy {
     this.uploadError.set('');
     this.uploadSuccess.set('');
 
-    this.service.upload(this.file, this.title.value || this.file.name).subscribe({
+    const meta = {
+      visibility: this.visibility.value,
+      style: this.style.value,
+      bpm: this.bpm.value,
+      key: this.key.value,
+    };
+
+    this.service.upload(this.file, this.title.value || this.file.name, meta).subscribe({
       next: (event) => {
         if (event.type === HttpEventType.UploadProgress) {
           if (event.total) {
@@ -158,6 +186,10 @@ export class TracksPageComponent implements OnDestroy {
           this.uploadProgress.set(0);
           this.uploadSuccess.set(`« ${track.title} » envoyé avec succès.`);
           this.title.setValue('');
+          this.style.setValue('');
+          this.bpm.setValue(null);
+          this.key.setValue('');
+          this.visibility.setValue('private');
           this.file = undefined;
           this.page.set(1);
           this.load();
@@ -198,6 +230,100 @@ export class TracksPageComponent implements OnDestroy {
       'audio/mp4': 'M4A',
     };
     return map[mimeType] ?? mimeType.replace('audio/', '').toUpperCase();
+  }
+
+  /** Ouvre le panneau de partage : charge les amis et coche ceux déjà choisis. */
+  openShare(track: Track): void {
+    this.sharingTrack.set(track);
+    this.shareSelection.set(new Set(track.sharedWith ?? []));
+    this.shareLoading.set(true);
+
+    this.friendsApi.overview().subscribe({
+      next: (overview) => {
+        this.shareFriends.set(overview.friends);
+        this.shareLoading.set(false);
+      },
+      error: (error: { error?: { message?: string } }) => {
+        console.error('[TracksPage] Amis indisponibles', error);
+        this.shareLoading.set(false);
+        this.snackbar.show(error.error?.message ?? 'Impossible de charger vos amis.', 'error');
+      },
+    });
+  }
+
+  closeShare(): void {
+    this.sharingTrack.set(null);
+  }
+
+  toggleShareFriend(friendId: string): void {
+    this.shareSelection.update((set) => {
+      const next = new Set(set);
+      if (next.has(friendId)) next.delete(friendId);
+      else next.add(friendId);
+      return next;
+    });
+  }
+
+  saveShares(): void {
+    const track = this.sharingTrack();
+    if (!track || this.shareSaving()) return;
+
+    this.shareSaving.set(true);
+    this.friendsApi.setShares(track.id, [...this.shareSelection()]).subscribe({
+      next: (updated) => {
+        const replace = (list: Track[]) => list.map((t) => (t.id === updated.id ? updated : t));
+        this.tracks.update(replace);
+        this.searchResults.update((list) => (list ? replace(list) : list));
+        this.shareSaving.set(false);
+        this.sharingTrack.set(null);
+        this.snackbar.show('Partage mis à jour.', 'success');
+      },
+      error: (error: { error?: { message?: string } }) => {
+        console.error('[TracksPage] Partage impossible', error);
+        this.shareSaving.set(false);
+        this.snackbar.show(error.error?.message ?? 'Partage impossible.', 'error');
+      },
+    });
+  }
+
+  isToggling(id: string): boolean {
+    return this.togglingIds().has(id);
+  }
+
+  /** TP4 : bascule une piste entre privée et publique via PATCH. */
+  toggleVisibility(track: Track): void {
+    if (this.isToggling(track.id)) return;
+
+    const next: Visibility = track.visibility === 'public' ? 'private' : 'public';
+    this.togglingIds.update((set) => new Set(set).add(track.id));
+
+    this.service.update(track.id, { visibility: next }).subscribe({
+      next: (updated) => {
+        const replace = (list: Track[]) => list.map((t) => (t.id === updated.id ? updated : t));
+        this.tracks.update(replace);
+        this.searchResults.update((list) => (list ? replace(list) : list));
+        this.finishToggle(track.id);
+        this.snackbar.show(
+          next === 'public'
+            ? `« ${track.title} » est maintenant public.`
+            : `« ${track.title} » est maintenant privé.`,
+          'success',
+        );
+      },
+      error: (error: { error?: { message?: string } }) => {
+        console.error('[TracksPage] Changement de visibilité impossible', error);
+        this.finishToggle(track.id);
+        this.snackbar.show(error.error?.message ?? 'Modification impossible.', 'error');
+      },
+    });
+  }
+
+  private finishToggle(id: string): void {
+    this.togglingIds.update((set) => {
+      const next = new Set(set);
+      next.delete(id);
+      return next;
+    });
   }
 
   isDeleting(id: string): boolean {

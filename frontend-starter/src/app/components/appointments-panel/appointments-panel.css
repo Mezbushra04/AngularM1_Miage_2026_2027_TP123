@@ -1,0 +1,15 @@
+:host { display: block; }
+.group { margin-top: 1.2rem; }
+ul { display: grid; gap: 0.6rem; margin: 0; padding: 0; list-style: none; }
+li { padding: 0.8rem 1rem; background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-s); }
+li.pending { border-color: var(--amber); box-shadow: var(--glow); }
+.row { display: flex; justify-content: flex-start; gap: 0.7rem; align-items: center; flex-wrap: wrap; }
+.row .status { margin-left: auto; }
+.status { padding: 0.1rem 0.6rem; font-size: 0.75rem; font-weight: 700; color: var(--ivory); background: rgb(255 255 255 / 10%); border-radius: 999px; }
+.status.accepted { color: var(--green); background: rgb(123 216 143 / 14%); }
+.status.declined, .status.cancelled { color: var(--red); background: rgb(255 86 70 / 14%); }
+.status.pending { color: var(--amber); background: rgb(255 176 46 / 14%); }
+.msg { margin: 0.4rem 0; font-style: italic; color: var(--muted); }
+.actions { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.6rem; }
+.actions input { flex: 1 1 12rem; }
+.error { color: var(--red); }

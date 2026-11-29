@@ -1,5 +1,6 @@
 import mongoose from "mongoose";
-import { createApp } from "./app.js";
+import { createApp, verifyToken } from "./app.js";
+import { attachJam, createJamHub } from "./jam-server.js";
 import { User } from "./models/User.js";
 
 // Le port et l'URI viennent de l'environnement du backend, jamais d'Angular.
@@ -51,6 +52,9 @@ try {
 const server = createApp().listen(port, () => {
   console.log(`Guitar Practice Cloud API: http://localhost:${port}/api/health`);
 });
+
+// Jam à deux : WebSocket sur /api/jam, branché sur le même serveur HTTP.
+attachJam(server, { hub: createJamHub(), verifyToken });
 
 // Le callback `error` couvre notamment un port déjà utilisé.
 server.on("error", (error) => {

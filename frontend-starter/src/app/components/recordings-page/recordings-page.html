@@ -1,0 +1,81 @@
+<section>
+  <div class="hero hero-live hero-rec">
+    <div class="hero-copy">
+      <p class="eyebrow">🎙️ Vos sessions</p>
+      <h1>Mes enregistrements</h1>
+      <p>Retrouvez ce que vous avez joué, seul ou avec un ami. Pour enregistrer, ouvrez la scène d'une musique et cliquez sur ⏺ Enregistrer.</p>
+    </div>
+    <app-equalizer />
+  </div>
+
+  @if (error()) {
+    <p class="error" role="alert">{{ error() }}</p>
+  }
+
+  <div class="grid">
+    <article class="card">
+      <h2>🎙️ Mes enregistrements ({{ mine().length }})</h2>
+      <div class="list">
+        @for (rec of mine(); track rec.id) {
+          <div class="row-item" [class.playing]="nowPlaying()?.id === rec.id">
+            <div class="info">
+              <b class="name">{{ rec.title }}</b>
+              <small>
+                {{ rec.createdAt | date: 'dd/MM/yyyy HH:mm' }} · {{ format(rec.durationSec) }}
+                @if (rec.sharedWithNames.length > 0) {
+                  · 👥 partagé avec {{ rec.sharedWithNames.join(', ') }}
+                } @else {
+                  · 🔒 privé
+                }
+              </small>
+            </div>
+            <button type="button" class="icon-btn play" (click)="play(rec)" [attr.aria-label]="'Écouter ' + rec.title" title="Écouter">▶</button>
+            <button type="button" class="ghost small" (click)="download(rec)" [attr.aria-label]="'Télécharger ' + rec.title" title="Télécharger">⬇</button>
+            @if (confirmingId() === rec.id) {
+              <button type="button" class="danger small" data-confirm (click)="remove(rec)">Confirmer</button>
+              <button type="button" class="ghost small" (click)="cancelRemove()">Non</button>
+            } @else {
+              <button type="button" class="ghost small" data-remove (click)="remove(rec)" [attr.aria-label]="'Supprimer ' + rec.title" title="Supprimer">🗑</button>
+            }
+          </div>
+        } @empty {
+          @if (!loading()) {
+            <p class="hint">Aucun enregistrement pour l'instant. Lancez une musique, ouvrez la scène et cliquez sur ⏺ Enregistrer !</p>
+          }
+        }
+      </div>
+    </article>
+
+    <article class="card">
+      <h2>🎁 Enregistrés avec moi ({{ shared().length }})</h2>
+      <div class="list">
+        @for (rec of shared(); track rec.id) {
+          <div class="row-item" [class.playing]="nowPlaying()?.id === rec.id">
+            <div class="info">
+              <b class="name">{{ rec.title }}</b>
+              <small>de {{ rec.ownerName }} · {{ rec.createdAt | date: 'dd/MM/yyyy HH:mm' }} · {{ format(rec.durationSec) }}</small>
+            </div>
+            <button type="button" class="icon-btn play" (click)="play(rec)" [attr.aria-label]="'Écouter ' + rec.title" title="Écouter">▶</button>
+            <button type="button" class="ghost small" (click)="download(rec)" [attr.aria-label]="'Télécharger ' + rec.title" title="Télécharger">⬇</button>
+          </div>
+        } @empty {
+          @if (!loading()) {
+            <p class="hint">Personne n'a encore partagé d'enregistrement avec vous. Jouez ensemble dans un jam !</p>
+          }
+        }
+      </div>
+
+      @if (audioError()) {
+        <p class="error" role="alert">{{ audioError() }}</p>
+      }
+      @if (audioUrl()) {
+        <div class="player">
+          @if (nowPlaying(); as current) {
+            <p>Lecture en cours : <b>{{ current.title }}</b></p>
+          }
+          <audio [src]="audioUrl()" controls autoplay></audio>
+        </div>
+      }
+    </article>
+  </div>
+</section>

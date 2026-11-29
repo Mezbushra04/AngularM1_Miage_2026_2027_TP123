@@ -1,0 +1,171 @@
+<section>
+  <div class="hero hero-live hero-friends">
+    <div class="hero-copy">
+      <p class="eyebrow">👥 Votre cercle</p>
+      <h1>Amis</h1>
+      <p>Invitez d'autres guitaristes, partagez vos pistes privées et voyez ce qu'ils jouent.</p>
+    </div>
+    <app-equalizer />
+  </div>
+
+  @if (error()) {
+    <p class="error" role="alert">{{ error() }}</p>
+  }
+
+  <div class="grid">
+    <article class="card">
+      <h2>➕ Inviter un ami</h2>
+      <input
+        class="search-input"
+        type="search"
+        placeholder="🔍 Rechercher un utilisateur par nom…"
+        [formControl]="search"
+        aria-label="Rechercher un utilisateur"
+      />
+
+      @if (results(); as found) {
+        <div class="list">
+          @for (user of found; track user.id) {
+            <div class="row-item">
+              <span class="avatar">{{ user.name.charAt(0).toUpperCase() }}</span>
+              <b class="name">{{ user.name }}</b>
+              @switch (user.relation) {
+                @case ('friends') { <span class="pill">✔ Déjà amis</span> }
+                @case ('sent') { <span class="pill">⏳ Invitation envoyée</span> }
+                @case ('received') { <span class="pill">📩 Vous a invité (voir ci-dessous)</span> }
+                @default {
+                  <button type="button" (click)="invite(user)" [disabled]="isBusy(user.id)">
+                    Inviter
+                  </button>
+                }
+              }
+            </div>
+          } @empty {
+            <p class="hint">Aucun utilisateur trouvé.</p>
+          }
+        </div>
+      } @else {
+        <p class="hint">Saisissez au moins 2 lettres du nom de la personne.</p>
+      }
+
+      <h2>📩 Invitations reçues ({{ overview().incoming.length }})</h2>
+      <div class="list">
+        @for (item of overview().incoming; track item.friendshipId) {
+          <div class="row-item">
+            <span class="avatar">{{ item.name.charAt(0).toUpperCase() }}</span>
+            <b class="name">{{ item.name }}</b>
+            <button type="button" (click)="accept(item.friendshipId, item.name)" [disabled]="isBusy(item.friendshipId)">
+              Accepter
+            </button>
+            <button type="button" class="ghost" (click)="decline(item.friendshipId)" [disabled]="isBusy(item.friendshipId)">
+              Refuser
+            </button>
+          </div>
+        } @empty {
+          <p class="hint">Aucune invitation en attente.</p>
+        }
+      </div>
+
+      @if (overview().outgoing.length > 0) {
+        <h2>⏳ Invitations envoyées</h2>
+        <div class="list">
+          @for (item of overview().outgoing; track item.friendshipId) {
+            <div class="row-item">
+              <span class="avatar">{{ item.name.charAt(0).toUpperCase() }}</span>
+              <b class="name">{{ item.name }}</b>
+              <button type="button" class="ghost" (click)="decline(item.friendshipId)" [disabled]="isBusy(item.friendshipId)">
+                Annuler
+              </button>
+            </div>
+          }
+        </div>
+      }
+
+      <h2>🤝 Mes amis ({{ overview().friends.length }})</h2>
+      <div class="jam-pick" role="group" aria-label="Instrument pour le jam">
+        <small>Pour jouer ensemble, je prends :</small>
+        @for (instrument of instruments; track instrument.id) {
+          <button
+            type="button"
+            class="ghost pick"
+            [class.on]="instrumentService.selected() === instrument.id"
+            [attr.data-pick]="instrument.id"
+            (click)="instrumentService.select(instrument.id)"
+          >
+            {{ instrument.emoji }} {{ instrument.label }}
+          </button>
+        }
+      </div>
+      <div class="list">
+        @for (item of overview().friends; track item.friendshipId) {
+          <div class="row-item">
+            <span class="avatar">{{ item.name.charAt(0).toUpperCase() }}</span>
+            <b class="name">{{ item.name }}</b>
+            <a class="ghost profile-link" [routerLink]="['/profile', item.id]" title="Voir le profil et demander un cours">👤 Profil</a>
+            <button
+              type="button"
+              class="jam-btn"
+              (click)="jam.invite({ id: item.id, name: item.name })"
+              [disabled]="jam.status() !== 'idle'"
+              [title]="jam.status() === 'offline' ? 'Connexion au jam indisponible' : 'Inviter à jouer ensemble'"
+            >
+              🎶 Jammer
+            </button>
+            <button type="button" class="danger" (click)="removeFriend(item.friendshipId, item.name)" [disabled]="isBusy(item.friendshipId)">
+              Retirer
+            </button>
+          </div>
+        } @empty {
+          <p class="hint">Pas encore d'amis : invitez quelqu'un !</p>
+        }
+      </div>
+    </article>
+
+    <article class="card">
+      <h2>🔥 Activité de mes amis</h2>
+      <div class="list">
+        @for (track of activity(); track track.id) {
+          <div class="row-item">
+            <div class="info">
+              <b class="name">{{ track.title }}</b>
+              <small>
+                {{ track.ownerName }} · {{ track.createdAt.slice(0, 10) }}
+                @if (track.sharedWithMe) { · 🔒 partagé avec vous } @else { · 🌍 public }
+              </small>
+            </div>
+            <button type="button" class="icon-btn play" (click)="play(track)" [attr.aria-label]="'Lire ' + track.title" title="Lire">▶</button>
+          </div>
+        } @empty {
+          <p class="hint">Rien pour l'instant : vos amis n'ont pas encore ajouté de piste.</p>
+        }
+      </div>
+
+      <h2>🎁 Partagé avec moi</h2>
+      <div class="list">
+        @for (track of shared(); track track.id) {
+          <div class="row-item">
+            <div class="info">
+              <b class="name">{{ track.title }}</b>
+              <small>de {{ track.ownerName }} · {{ track.createdAt.slice(0, 10) }}</small>
+            </div>
+            <button type="button" class="icon-btn play" (click)="play(track)" [attr.aria-label]="'Lire ' + track.title" title="Lire">▶</button>
+          </div>
+        } @empty {
+          <p class="hint">Aucune piste privée n'a encore été partagée avec vous.</p>
+        }
+      </div>
+
+      @if (audioError()) {
+        <p class="error" role="alert">{{ audioError() }}</p>
+      }
+      @if (audioUrl()) {
+        <div class="player">
+          @if (nowPlaying(); as current) {
+            <p>Lecture en cours : <b>{{ current.title }}</b> · {{ current.ownerName }}</p>
+          }
+          <audio [appVisualize]="(nowPlaying()?.title ?? '') + (nowPlaying()?.ownerName ? ' · par ' + nowPlaying()?.ownerName : '')" [src]="audioUrl()" controls autoplay></audio>
+        </div>
+      }
+    </article>
+  </div>
+</section>

@@ -1,0 +1,10 @@
+node_modules/
+dist/
+.angular/
+.env
+backend/data/uploads/*
+!backend/data/uploads/.gitkeep
+# Gros fichiers audio de test : on ne garde que les deux petits exemples
+frontend-starter/fichiers-audio-de-test/*
+!frontend-starter/fichiers-audio-de-test/song1.mp3
+!frontend-starter/fichiers-audio-de-test/song2.mp3

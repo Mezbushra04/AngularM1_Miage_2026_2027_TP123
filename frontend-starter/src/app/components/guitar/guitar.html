@@ -1,0 +1,58 @@
+<div class="guitar" role="group" aria-label="Guitare : pincez les cordes ou grattez un accord">
+  <p class="guitar-title">🎸 Guitare : pincez les cordes, ou choisissez un accord et grattez !</p>
+
+  <div class="chords" role="group" aria-label="Accords">
+    @for (item of chords; track item.id) {
+      <button
+        type="button"
+        class="chord"
+        [class.on]="chord().id === item.id"
+        [attr.data-chord]="item.id"
+        [attr.title]="item.name"
+        (click)="chooseChord(item)"
+      >
+        {{ item.id }}
+      </button>
+    }
+    <span class="spacer"></span>
+    <button type="button" class="strum" data-strum="down" (click)="strum('down')" title="Gratter vers le bas (Espace)">
+      ⬇ Gratter
+    </button>
+    <button type="button" class="strum" data-strum="up" (click)="strum('up')" title="Gratter vers le haut (flèche haut)">
+      ⬆
+    </button>
+  </div>
+
+  <div class="neck">
+    @for (string of strings; track string.open; let row = $index) {
+      <div class="string-row" [class.vibrating]="isVibrating(row)" [style.--thickness.px]="1 + row * 0.7">
+        <span class="string-label">
+          <b class="key">{{ labels()[string.code] }}</b>
+          <small>{{ string.name }}</small>
+          @if (isMuted(row)) { <i class="mute" title="Corde non jouée dans cet accord">✕</i> }
+        </span>
+
+        @for (fret of frets; track fret) {
+          <div
+            class="cell"
+            [class.nut]="fret === 0"
+            [attr.data-string]="row"
+            [attr.data-fret]="fret"
+            role="button"
+            tabindex="-1"
+            [attr.aria-label]="string.name + ', case ' + fret"
+            (pointerdown)="cellDown($event, row, fret)"
+            (pointerenter)="cellEnter($event, row, fret)"
+          >
+            <span class="wire"></span>
+            @if (inChord(row, fret)) { <i class="finger"></i> }
+          </div>
+        }
+      </div>
+    }
+  </div>
+
+  <p class="guitar-hint">
+    Clavier : <b>1</b>–<b>6</b> accords · <b>Espace</b> gratter · <b>A S D F G H</b> une corde à la fois
+  </p>
+</div>

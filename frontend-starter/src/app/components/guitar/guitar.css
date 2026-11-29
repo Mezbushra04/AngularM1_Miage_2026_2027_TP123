@@ -1,0 +1,105 @@
+:host { display: block; margin-top: 0.9rem; }
+
+.guitar-title { margin: 0 0 0.5rem; font-size: 0.85rem; letter-spacing: 0.04em; color: var(--amber); }
+
+.chords { display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: center; margin-bottom: 0.6rem; }
+.chords .spacer { flex: 1; }
+.chord, .strum {
+  padding: 0.3rem 0.7rem;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--ivory);
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.chord.on { background: var(--amber); color: var(--on-amber); border-color: var(--amber); }
+.strum { border-color: var(--amber); color: var(--amber); }
+
+/* Le manche : bois brun, chaque ligne est une corde, chaque colonne une case. */
+.neck {
+  display: flex;
+  flex-direction: column;
+  padding: 0.35rem 0.5rem 0.35rem 0;
+  border-radius: 10px;
+  background: linear-gradient(#5a3a22, #3b2415);
+  box-shadow: inset 0 0 18px rgb(0 0 0 / 0.5);
+  user-select: none;
+  touch-action: none;
+}
+
+.string-row { display: flex; align-items: stretch; height: 34px; }
+
+.string-label {
+  display: flex;
+  flex: 0 0 82px;
+  align-items: center;
+  gap: 0.3rem;
+  padding-left: 0.5rem;
+  color: #fde7c8;
+  font-size: 0.7rem;
+}
+.string-label .key {
+  min-width: 1.3rem;
+  padding: 0.05rem 0.25rem;
+  border-radius: 5px;
+  background: rgb(0 0 0 / 0.35);
+  text-align: center;
+}
+.string-label small { opacity: 0.8; }
+.string-label .mute { color: #fca5a5; font-style: normal; }
+
+.cell {
+  position: relative;
+  flex: 1 1 0;
+  min-width: 0;
+  cursor: pointer;
+  border-right: 3px solid #cbd5e1; /* la frette */
+}
+.cell.nut { flex: 0 0 34px; border-right: 6px solid #f8fafc; background: rgb(0 0 0 / 0.25); }
+.cell:hover { background: rgb(255 255 255 / 0.08); }
+
+/* La corde : un trait horizontal, plus épais vers les graves. */
+.wire {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  height: var(--thickness, 2px);
+  transform: translateY(-50%);
+  background: linear-gradient(#f1f5f9, #94a3b8);
+  pointer-events: none;
+}
+
+.finger {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  background: radial-gradient(circle at 35% 30%, #ffe2a6, #ffb02e);
+  box-shadow: 0 0 10px rgb(255 176 46 / 0.8);
+  pointer-events: none;
+}
+
+/* Une corde pincée vibre quelques instants. */
+.string-row.vibrating .wire {
+  animation: vibrate 0.09s linear infinite;
+  background: linear-gradient(#fff, #ffd98a);
+  box-shadow: 0 0 10px rgb(255 176 46 / 0.9);
+}
+@keyframes vibrate {
+  0% { transform: translateY(-50%) scaleY(1.9); }
+  50% { transform: translateY(-50%) translateY(2px) scaleY(1); }
+  100% { transform: translateY(-50%) translateY(-2px) scaleY(1.9); }
+}
+
+.guitar-hint { margin: 0.5rem 0 0; font-size: 0.72rem; color: var(--muted); }
+
+@media (prefers-reduced-motion: reduce) {
+  .string-row.vibrating .wire { animation: none; }
+}

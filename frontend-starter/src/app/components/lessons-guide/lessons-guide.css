@@ -1,0 +1,58 @@
+:host { display: block; }
+.cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.7rem; margin: 0.9rem 0; }
+.card { display: grid; justify-items: center; gap: 0.2rem; padding: 1rem 0.5rem; color: var(--ivory); background: var(--panel-hi); border: 1px solid var(--line); border-bottom-width: 1px; border-radius: var(--r-m); box-shadow: none; }
+.card.on { border-color: var(--amber); box-shadow: var(--glow); }
+.card .big { font-size: 2rem; line-height: 1; }
+.card small { color: var(--amber); font-weight: 600; }
+.course { padding: 1.1rem; background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-m); }
+.steps { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-bottom: 0.8rem; }
+.steps button { padding: 0.4rem 0.85rem; color: var(--ivory); background: var(--panel-hi); border: 1px solid var(--line); border-radius: 999px; font-size: 0.85rem; }
+.steps button.on { color: var(--on-amber); background: var(--amber); border-color: var(--amber); }
+.note { display: inline-block; margin: 0 0 0.5rem; padding: 0.3rem 0.7rem; background: rgb(255 176 46 / 12%); border: 1px solid rgb(255 176 46 / 35%); border-radius: var(--r-s); color: var(--amber); font-weight: 600; }
+.tip { padding: 0.5rem 0.8rem; background: rgb(255 176 46 / 8%); border-left: 3px solid var(--amber); border-radius: 3px; }
+.nav, .player { display: flex; gap: 0.7rem; align-items: center; flex-wrap: wrap; margin-top: 0.9rem; }
+.check { display: flex; flex-direction: row; align-items: center; gap: 0.5rem; margin: 0; }
+/* Portée */
+.staff { width: 100%; max-width: 540px; background: #f3ead7; border-radius: var(--r-s); }
+.staff line { stroke: #2a1e08; stroke-width: 1.4; }
+.staff .clef { fill: #2a1e08; font-size: 70px; font-family: 'Segoe UI Symbol', 'Noto Music', 'Apple Symbols', serif; }
+.staff .clef-fallback { display: none; }
+.staff .sn { cursor: pointer; }
+.staff .sn ellipse { fill: #2a1e08; transition: fill 0.15s; }
+.staff .sn:hover ellipse, .staff .sn:focus ellipse { fill: var(--amber-deep); outline: none; }
+.staff .sn text { fill: #2a1e08; font-size: 13px; font-weight: 600; }
+.staff .ledger { stroke-width: 1.6; }
+/* Clavier */
+.keyboard { position: relative; height: 160px; max-width: 540px; margin: 0.7rem 0; user-select: none; }
+.key { position: absolute; top: 0; display: flex; align-items: flex-end; justify-content: center; padding: 0; border-radius: 0 0 6px 6px; touch-action: manipulation; }
+.key:not(.black) { width: calc(100% / var(--whites)); height: 100%; color: #5a4310; background: linear-gradient(#fbf6ea, #e6d9b8); border: 1px solid #6a5a35; border-bottom-width: 1px; }
+.key.black { z-index: 2; width: calc(60% / var(--whites)); height: 60%; color: #e9ddc0; background: linear-gradient(#2b2622, #0a0806); border: 1px solid #000; border-bottom-width: 1px; }
+.key:not(.black):active { background: #ffd98a; transform: none; margin: 0; }
+.key.black:active { background: #8a6a1e; transform: none; margin: 0; }
+.key span { padding-bottom: 0.3rem; font-size: 0.7rem; font-weight: 700; }
+/* Guitare */
+.neck { display: grid; gap: 0.3rem; max-width: 540px; padding: 0.6rem; background: linear-gradient(#5a3a22, #3b2415); border-radius: var(--r-s); box-shadow: inset 0 0 18px rgb(0 0 0 / 50%); }
+.string { display: flex; align-items: center; gap: 0.6rem; padding: 0.3rem 0; color: #fde7c8; text-align: left; background: none; border: 0; border-radius: 0; box-shadow: none; font-weight: 500; }
+.string i { flex: 1; display: block; height: var(--thick); background: linear-gradient(#f1f5f9, #94a3b8); }
+.string .label { width: 5rem; font-size: 0.85rem; }
+.fretboard { display: grid; gap: 0.2rem; max-width: 580px; }
+.fret-head, .fret-row { display: grid; grid-template-columns: 5rem repeat(6, 1fr); gap: 0.2rem; align-items: center; }
+.fret-head span { text-align: center; font-size: 0.8rem; color: var(--muted); }
+.fret-row button { padding: 0.4rem 0; color: #fde7c8; background: #5a3a22; border: 0; border-radius: 4px; font-size: 0.8rem; font-weight: 600; }
+.fret-row button:hover { color: var(--on-amber); background: var(--amber); }
+.chord-diagram { display: grid; gap: 0.25rem; max-width: 270px; }
+.cd-row { display: flex; gap: 0.8rem; align-items: center; }
+.cd-row b { width: 5rem; }
+.dot { display: inline-flex; align-items: center; justify-content: center; width: 2rem; height: 2rem; color: var(--on-amber); background: var(--amber); border-radius: 50%; font-weight: 800; }
+.dot.open { color: var(--ivory); background: transparent; border: 2px solid var(--ivory); }
+.dot.mute { color: var(--muted); background: var(--panel-hi); }
+/* Batterie */
+.pads { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+.pads button { color: var(--ivory); background: var(--panel-hi); border: 1px solid var(--line-strong); border-bottom-width: 1px; }
+.pads button:active { color: var(--on-amber); background: var(--amber); }
+.grid { width: 100%; max-width: 540px; border-collapse: collapse; text-align: center; display: table; }
+.grid th, .grid td { padding: 0.4rem 0.2rem; border: 1px solid var(--line); font-size: 0.85rem; }
+.grid th:first-child { text-align: left; white-space: nowrap; color: var(--muted); font-weight: 500; }
+.grid td.on { color: var(--amber); font-weight: 800; }
+.grid .now { background: rgb(255 176 46 / 14%); }
+@media (max-width: 600px) { .cards { grid-template-columns: 1fr; } }

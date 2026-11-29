@@ -1,0 +1,21 @@
+:host { display: block; max-width: 780px; margin: 0 auto; }
+.head { display: flex; gap: 1.6rem; align-items: center; flex-wrap: wrap; padding: 1.4rem; background: linear-gradient(180deg, var(--panel-hi), var(--panel)); border: 1px solid var(--line); border-radius: var(--r-m); }
+.who { flex: 1 1 15rem; }
+.who h2 { margin: 0; font-size: 1.7rem; }
+.who small { color: var(--teal); font-weight: 600; }
+.stats { display: flex; gap: 1.6rem; margin: 0.7rem 0; padding: 0; list-style: none; color: var(--muted); }
+.stats li { font-size: 0.85rem; }
+.stats b { display: block; color: var(--ivory); font-size: 1.35rem; font-stretch: 115%; }
+.bio { white-space: pre-wrap; }
+.tabs { display: flex; margin: 1.2rem 0; border-bottom: 1px solid var(--line); }
+.tabs button { flex: 1; padding: 0.75rem; color: var(--muted); background: none; border: 0; border-bottom: 3px solid transparent; border-radius: 0; font-weight: 700; font-stretch: 112%; }
+.tabs button:hover:not(:disabled) { color: var(--ivory); filter: none; }
+.tabs button.active { color: var(--amber); border-bottom-color: var(--amber); }
+form { display: grid; gap: 0.5rem; margin-top: 0.8rem; }
+textarea, input, select { width: 100%; }
+.choices { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.7rem; margin-bottom: 0.6rem; }
+.choice { display: grid; justify-items: center; gap: 0.3rem; padding: 0.9rem 0.4rem; color: var(--ivory); background: var(--panel-hi); border: 1px solid var(--line); border-bottom-width: 1px; border-radius: var(--r-m); font-weight: 700; }
+.choice.on { border-color: var(--amber); box-shadow: var(--glow); color: var(--amber); }
+.choice .big { font-size: 1.9rem; line-height: 1; }
+.ok { color: var(--green); }
+.error { color: var(--red); }
