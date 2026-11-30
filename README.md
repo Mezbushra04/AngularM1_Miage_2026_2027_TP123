@@ -46,6 +46,19 @@ npm start
 Ouvrir `http://localhost:4200`. Le compte de démonstration est
 `demo@example.com` / `Demo1234!`.
 
+## Vidéo de démonstration
+
+▶️ **Lien de la vidéo : https://youtu.be/hynmOIJgqDs**
+
+## Points les plus originaux
+
+- **Jam à deux en temps réel** : deux musiciens jouent ensemble (piano, batterie, guitare) dans le navigateur, avec un instrument synthétisé en Web Audio et des notes échangées par WebSocket ; la session peut être enregistrée (MediaRecorder) puis partagée.
+- **Cours gratuits interactifs** : portée et clé de sol, clavier, cordes et frettes de guitare, kit de batterie avec grille rythmique, tous jouables directement dans la page.
+- **Rendez-vous entre amis** : un ami réserve un cours (instrument, date, durée) et le musicien accepte ou refuse, avec détection des chevauchements ; la réservation est réservée aux amis côté serveur.
+- **Découvrir comme un réseau social** : tendances, likes, compteur d'écoutes, pochettes colorées par style et annuaire de musiciens avec invitation.
+- **Visualiseur audio** plein écran réagissant à la musique, et **design « ampli de scène »** entièrement réalisé en CSS (laiton brossé, voyants, égaliseurs animés), sans bibliothèque d'interface.
+- **Confidentialité par conception** : pistes privées, partage choisi ami par ami, e-mail visible uniquement par son propriétaire.
+
 ## TP4 : fonctionnalités ajoutées
 
 - **Profil** : photo, bio, nombre d'amis, pistes publiques ; page publique d'un musicien (`/profile/:id`).
