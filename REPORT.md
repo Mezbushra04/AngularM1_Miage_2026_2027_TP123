@@ -57,4 +57,4 @@ Les routes sont décrites dans `API_CONTRACT.md` (section TP4).
 - Pas de paiement, pas de visio pour les cours.
 
 ## 8. Usage de l'IA
-L'IA a proposé les architectures, écrit le code et les tests, et corrigé les erreurs ; j'ai décidé des fonctionnalités, testé dans le navigateur avec plusieurs comptes et demandé les corrections. Les captures de preuve sont dans `RenduTD/TP4/`.
+L'IA a proposé les architectures, m'a aidé à écrire les code et les tests, et corrigé les erreurs ; j'ai décidé des fonctionnalités, testé dans le navigateur avec plusieurs comptes et demandé les corrections. 
